@@ -138,3 +138,25 @@ are under `results/raw/`; literature queries are in `research/search_log.md`.
   performance; Exp3 Naive/Reuse/Packed B sweep (Packed direct B=1..32; Reuse direct B=2,4;
   Naive direct B=2; larger Naive/Reuse derived from measured components with linearity
   checks). Exp4 (multi-step) not run; not claimed.
+
+### Final experiment results (v0.1.0 hand-off)
+- Exp1 (12 held-out samples, client/server split, 2 concurrent OMP=8 servers): FHE vs
+  plaintext cosine 1.000000 on all 12, rel L2 2.75e-5..9.15e-5 (mean 4.62e-5), max abs
+  1.87e-5..1.95e-4, eval mean 182.8 s (range 180.4-190.0), e2e mean 183.5 s; wall 1143.3 s.
+- Exp2: keygen compute 3.10 s (keypair 0.16 + mult 0.28 + 51 rot keys 2.66), serialization
+  13.74 s, bundle export+total 20.19 s; OMP=8 clean 134.93/20.49/40.89 s = 196.31 s eval,
+  229.3 s wall; OMP=16 clean 125.08/19.59/40.58 = 185.25 s, wall 217.5 s; default 320.30 s,
+  wall 362.8 s; server RSS ~29.1 GB/process, client ~0.5 GB (observed via ps).
+- Exp3 (one context + B candidates, 2 concurrent OMP=8 servers, wall 1136.4 s): Packed
+  direct at B=1..32: eval 187.5/182.8/185.1/182.0/190.3/185.1 s (flat); direct Reuse B=2
+  246.5 s, B=4 358.1 s; direct Naive B=2 376.7 s (component model predicts 245.4/365.8/
+  370.5 s). Derived B=32 E2E: Naive 5928.7 s, Reuse 2051.1 s, Packed 185.7 s -> 31.9x /
+  11.0x speedups; rotations 507 vs 16064/6144; upload 60.8 MB vs ~1.00 GB; download 1.05 MB
+  vs 33.6 MB. Packed accuracy rel L2 2.23e-5..3.87e-5, cosine >= 0.999999999.
+- Exp4 (multi-step encrypted rollout): NOT RUN; not claimed anywhere.
+- Paper: 35-page English manuscript (25 pp main + refs + appendices), pushed to Overleaf
+  (`paper/` commit f9a6de7); arXiv source + PDF in `release/arxiv/` and
+  `release/cryptojepa-v0.1.0-arxiv.zip`. All Exp1-3 tables filled; no PENDING markers.
+- Release: GitHub repo updated, README/CHANGELOG/CITATION/release notes/checklist, tag
+  v0.1.0; raw logs under results/raw, generated tables under results/tables, model
+  artifacts under runs/tiny; research docs final status pass (Exp1-3 DONE, Exp4 not run).

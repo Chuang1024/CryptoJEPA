@@ -1,0 +1,260 @@
+\section{Experiments}
+\label{sec:experiments}
+
+We report four experiments: (1) per-sample correctness of the end-to-end client/server
+split against the plaintext \Tiny{} reference; (2) single-candidate system performance
+(setup, key generation, encryption, evaluation, decryption, memory and communication);
+(3) a $B$-sweep ablation of Naive, Reuse and Packed recipes; and (4) multi-step encrypted
+prediction, which is not run and explicitly not claimed. Experiments~1--3 run on an H20
+host (96~GB GPU; 128 vCPU advertised with a 16-vCPU cgroup quota; 1.2~TB RAM; Ubuntu 22.04;
+CUDA 12.8; PyTorch 2.8) with OpenFHE 1.6.1 Python bindings in a Python 3.10 environment.
+FHE evaluation is CPU-only; the GPU is used for training and plaintext \LeWM{}
+evaluation. Data splits, seeds and exported inputs are those of Section~\ref{sec:tiny}:
+16 held-out validation samples are exported in \texttt{runs/tiny/fhe\_eval\_samples.npz},
+Experiment~1 reports 12 of them, and the ablation set contains one context and 32 candidate
+next-action chunks (\texttt{runs/tiny/fhe\_ablation.npz}).
+
+\subsection{Experiment 1: end-to-end correctness}
+\label{sec:exp1}
+\paragraph{Protocol.}
+Twelve held-out validation samples pass through the two-process client/server split. For
+each sample the client encrypts the two context frames and two action chunks, uploads the
+ciphertexts, the server evaluates the full graph, and the client decrypts the returned
+ciphertext. The decrypted prediction is compared with the plaintext \Tiny{} prediction
+stored as \texttt{ref\_pred} in \texttt{runs/tiny/fhe\_eval\_samples.npz}. We report
+per-sample MSE, relative L2, cosine similarity and maximum absolute error. The plaintext
+reference is the model exported and folded for FHE, so this experiment isolates CKKS and
+slot-arithmetic error; model quality relative to the teacher is in
+Section~\ref{sec:tiny-results}. Table~\ref{tab:exp1} reports all 12 samples: every sample
+decrypts to a prediction with cosine $1.000000$ against the plaintext reference, relative
+L2 error between $2.75\times10^{-5}$ and $9.15\times10^{-5}$ (mean $4.62\times10^{-5}$),
+MSE between $9.67\times10^{-11}$ and $7.95\times10^{-9}$ (mean $1.66\times10^{-9}$), and
+maximum absolute error between $1.87\times10^{-5}$ and $1.95\times10^{-4}$ (worst
+$1.95\times10^{-4}$). These numbers are consistent with the single-candidate smoke
+($1.359\times10^{-5}$ max abs, $1.577\times10^{-5}$ relative L2, cosine 1.000000); the
+two-process experiment reproduces that error level on every sample. Evaluation time per
+sample is $182.8$~s on average (range $180.4$--$190.0$~s) with two concurrent OMP=8
+server processes; client end-to-end time averages $183.5$~s. Raw JSON:
+\texttt{results/raw/exp1}.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment~1: per-sample FHE-versus-plaintext correctness on 12 held-out
+validation samples (client/server split, single candidate). FHE predictions are decrypted
+on the client and compared with the plaintext \Tiny{} reference \texttt{ref\_pred}.
+Samples are exported indices $0$--$11$ of \texttt{fhe\_eval\_samples.npz} (reported as
+1--12); raw JSON: \texttt{results/raw/exp1}.}
+\label{tab:exp1}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}crrrr@{}}
+\toprule
+Sample & MSE & Rel.\ L2 & Cosine & Max abs \\
+\midrule
+1 & $6.99\times10^{-10}$ & $3.45\times10^{-5}$ & 1.000000 & $9.63\times10^{-5}$ \\
+2 & $4.73\times10^{-10}$ & $3.09\times10^{-5}$ & 1.000000 & $6.39\times10^{-5}$ \\
+3 & $4.03\times10^{-9}$ & $6.72\times10^{-5}$ & 1.000000 & $1.95\times10^{-4}$ \\
+4 & $8.32\times10^{-10}$ & $3.49\times10^{-5}$ & 1.000000 & $7.85\times10^{-5}$ \\
+5 & $4.78\times10^{-10}$ & $2.76\times10^{-5}$ & 1.000000 & $5.44\times10^{-5}$ \\
+6 & $7.95\times10^{-9}$ & $9.15\times10^{-5}$ & 1.000000 & $1.93\times10^{-4}$ \\
+7 & $9.67\times10^{-11}$ & $2.75\times10^{-5}$ & 1.000000 & $1.87\times10^{-5}$ \\
+8 & $1.28\times10^{-10}$ & $3.34\times10^{-5}$ & 1.000000 & $2.81\times10^{-5}$ \\
+9 & $2.28\times10^{-9}$ & $5.21\times10^{-5}$ & 1.000000 & $1.02\times10^{-4}$ \\
+10 & $1.52\times10^{-9}$ & $4.67\times10^{-5}$ & 1.000000 & $9.41\times10^{-5}$ \\
+11 & $2.60\times10^{-10}$ & $5.44\times10^{-5}$ & 1.000000 & $4.39\times10^{-5}$ \\
+12 & $1.18\times10^{-9}$ & $5.36\times10^{-5}$ & 1.000000 & $8.41\times10^{-5}$ \\
+\midrule
+Aggregate & $1.66\times10^{-9}$ & $4.62\times10^{-5}$ & 1.000000 & $1.95\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment 2: system performance}
+\label{sec:exp2}
+\paragraph{Protocol.}
+Experiment~2 measures the tuned clean single-candidate configuration
+(\texttt{OMP\_NUM\_THREADS=8}, one client and one server process, serialized ciphertexts
+over loopback TCP) and records one-time setup (key generation, key serialisation,
+evaluation-key load, graph construction), per-request client cost (encryption of $x$ and
+$a$, upload, decrypt, download), server evaluation split into encoder, action encoder and
+predictor, end-to-end wall time, communication bytes and peak resident memory. The tuned
+smoke in Section~\ref{sec:fhe-split} already provides the timing skeleton (134.93~s
+encoder, 20.49~s action encoder, 40.89~s predictor, 196.31~s evaluation, 229.3~s wall;
+60.83~MB upload, 1.05~MB download); Experiment~2 repeats it in the orchestrated
+client/server suite, adds key generation and memory, and records the raw JSON.
+
+\paragraph{Result and observations.}
+Table~\ref{tab:exp2} reports the tuned clean configuration (OMP=8) together with the
+default-threading and OMP=16 clean runs and the orchestrated Exp.-1 timings. Key generation
+takes 3.10~s of compute (key pair 0.16~s, evaluation-mult key 0.28~s, 51 rotation keys
+2.66~s) and 13.74~s of serialisation; the server loads the 6.05~GB evaluation keys in
+12.41~s and builds the graph in 32.06~s (one-time). Per request, the client encrypts $x$
+and $a$ in 0.147~s and 0.141~s, uploads 60.83~MB, the server spends 134.93~s on the
+encoder, 20.49~s on the action encoder and 40.89~s on the predictor (196.31~s evaluation
+total), and the client downloads 1.05~MB and decrypts in 6~ms. The observed server
+resident set is $\approx$29.1~GB per process (6.05~GB evaluation keys plus plaintext
+precomputation and intermediates) and the client $\approx$0.5~GB; peak RSS was not
+instrumented per request (it is reported as observed via \texttt{ps}). Two observations
+matter. First, threading dominates: the tuned and default-threading clean runs differ by
+1.63$\times$ (196.31~s vs.\ 320.30~s evaluation, 229.3~s vs.\ 362.8~s wall), and OMP=16
+reaches 185.25~s, because default OpenFHE threading oversubscribes the 16-vCPU cgroup
+quota; comparisons must fix the threading configuration. Second, the many light operations
+dominate wall time: under OMP=8, the 1{,}563 additions took 74.17~s (37.8\% of measured
+operation time), the 1{,}424 ct--pt products 67.02~s (34.2\%), rotations 36.86~s
+(18.8\%), rescales 12.65~s (6.5\%), the 40 ct--ct products 3.00~s (1.5\%), squares 1.64~s
+(0.8\%) and plaintext additions 0.69~s (0.4\%). Additions and ct--pt products together are
+72.0\% of measured operation time, while only 40 ct--ct products are 1.5\%; rotations
+dominate key material. Batching and reducing add chains and plaintext products matter at
+least as much as reducing ct--ct products for this graph.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment~2: tuned clean single-candidate system performance (one client and one
+server process, \texttt{OMP\_NUM\_THREADS=8}) with the default-threading and OMP=16 clean
+runs and the orchestrated Exp.-1 timings for comparison. Raw logs:
+\texttt{results/raw/exp1}, \texttt{keygen.json}, \texttt{fhe\_smoke\_clean*.json}.}
+\label{tab:exp2}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Metric & Exp2 value & Note \\
+\midrule
+Key generation (client) & 3.10 s & keypair 0.16 + mult 0.28 + 51 rot.\ keys 2.66 s \\
+Key serialisation (client) & 13.74 s & one-time; 6.05 GB eval keys + pk/sk/context \\
+Evaluation-key load (server) & 12.41 s & one-time; OMP=8 clean (15.15 s OMP=16, 12.12 s default) \\
+Server graph build & 32.06 s & one-time; OMP=8 clean (31.38 s OMP=16, 41.12 s default) \\
+Encrypt $x$ / encrypt $a$ & 0.147 s / 0.141 s & client-side; OMP=8 clean (0.14/0.13 s OMP=16) \\
+Upload bytes & 60{,}828{,}838 B & 1 context ct + 1 action ct ($\approx$30.4 MB each) \\
+Encoder / action encoder / predictor & 134.93 / 20.49 / 40.89 s & OMP=8 clean; OMP=16: 125.08 / 19.59 / 40.58 s \\
+Evaluation total & 196.31 s & OMP=8 clean; OMP=16 185.25 s; default 320.30 s \\
+Output serialisation / download & 1{,}051{,}099 B & 1 output ct; serialise $\approx$1 ms \\
+Decrypt (client) & 0.006 s & OMP=8 clean (0.01 s in smoke) \\
+Client end-to-end wall time & 183.5 s mean & Exp.~1, 12 samples, range 181.0--190.7 s; includes upload, server wait, download (two concurrent OMP=8 servers) \\
+Server / client peak RSS & $\approx$29.1 / $\approx$0.5 GB & observed via \texttt{ps} during Exp.~1; not instrumented per request (\texttt{psutil} unavailable) \\
+Packed $B=32$ evaluation & 185.1 s & direct Exp.~3 measurement (E2E 185.7 s; encoder 125.1, action 19.9, predictor 40.1 s; $2.43\times10^{-5}$ rel L2) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experiment 3: reuse and packing ablation}
+\label{sec:exp3}
+\paragraph{Protocol.}
+The ablation uses one context and $B\in\{1,2,4,8,16,32\}$ candidate next-action pairs from
+\texttt{runs/tiny/fhe\_ablation.npz}; candidate~0 is the true action and candidates 1--31
+add Gaussian noise of standard deviation 0.5 to the second action chunk. Each candidate is
+evaluated under Naive, Reuse and Packed recipes through the client/server split. Following
+the implementation and cost model: Packed is measured directly for every
+$B\in\{1,2,4,8,16,32\}$; Reuse directly at $B=2,4$; Naive directly at $B=2$; larger
+Naive/Reuse cells are derived from measured component latencies with a linearity check
+against the directly measured points. For each cell we record encoder, action-encoder and
+predictor latencies, end-to-end latency, speedup (Packed versus Naive and versus Reuse),
+upload/download bytes and operation counts. We also compare each packed candidate
+prediction with the plaintext reference and, for directly measured configurations, with the
+single-candidate FHE output; the packed layout predicts identical per-candidate outputs up
+to CKKS noise (Lemma~\ref{lem:packed}).
+
+\paragraph{Result.}
+Tables~\ref{tab:exp3-lat} and \ref{tab:exp3-comp} report the measured ablation. Packed evaluation is essentially constant across the sweep ($182.0$--$190.3$~s; E2E $182.7$--$191.0$~s), as predicted by the fixed $B_{\max}=32$ circuit: at $B=32$ the packed graph uses 507 rotations versus 16{,}064 (Naive) and 6{,}144 (Reuse), and uploads/downloads 60.83~MB/1.05~MB versus $\approx$1.00~GB/33.6~MB for Naive and Reuse. Naive and Reuse grow with $B$: at $B=32$, Packed reduces end-to-end latency by $31.9\times$ relative to Naive and $11.0\times$ relative to Reuse (derived cells; directly measured Naive $B=2$ and Reuse $B=2,4$ agree with the component model to within a few percent). The direct $B=2$ and $B=4$ measurements show the expected linear growth: Naive $B=2$ evaluates in 376.7~s versus $2\times185.3=370.5$~s predicted, and Reuse $B=2,4$ evaluate in 246.5~s and 358.1~s versus 245.4~s and 365.8~s predicted. All packed candidates are numerically correct against the plaintext reference: relative L2 at most $3.87\times10^{-5}$ and cosine at least $0.999999999$ across the $B$ sweep. We do not assume a $B\times$ wall-clock speedup: the encoder is not repeated in Reuse, and additions/ct--pt products (not rotations) dominate wall time, so Reuse already captures much of the reusable work and Packed's additional gain over Reuse is the predictor and per-candidate communication/action overhead.
+
+\begin{table}[H]
+\centering
+\caption{Experiment~3: end-to-end latency and speedup for $B\in\{1,2,4,8,16,32\}$. Packed is measured
+directly for all $B$; Reuse directly at $B=2,4$; Naive directly at $B=2$; remaining
+Naive/Reuse cells are derived from measured components (Table~\ref{tab:exp3-comp}) plus the
+measured single-candidate client overhead ($0.67$~s). Raw logs: \texttt{results/raw/exp3}.
+Speedups are $T_{\mathrm{Naive}}/T_{\mathrm{Packed}}$ and
+$T_{\mathrm{Reuse}}/T_{\mathrm{Packed}}$; at $B=1$ both are $\approx1$ by construction
+(Naive and Reuse reduce to one single pass; Packed adds five replication rotations).}
+\label{tab:exp3-lat}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}crrrrr@{}}
+\toprule
+$B$ & Naive E2E (s) & Reuse E2E (s) & Packed E2E (s) & Packed vs.\ Naive & Packed vs.\ Reuse \\
+\midrule
+1 & 185.9 & 185.9 & 188.2 & $\approx$1 & $\approx$1 \\
+2 & 377.8 & 247.6 & 183.4 & 2.06$\times$ & 1.35$\times$ \\
+4 & 741.7 & 359.9 & 185.9 & 3.99$\times$ & 1.94$\times$ \\
+8 & 1482.7 & 607.1 & 182.7 & 8.12$\times$ & 3.32$\times$ \\
+16 & 2964.7 & 1088.4 & 191.0 & 15.5$\times$ & 5.70$\times$ \\
+32 & 5928.7 & 2051.1 & 185.7 & 31.9$\times$ & 11.0$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Experiment~3: per-recipe component latencies, communication and operation counts
+(each row is one $(B,\text{recipe})$ cell). ``Source'' records whether the cell is a direct
+measurement or derived from measured components; $^\dagger$ the $B=1$ single-candidate
+reference uses the clean OMP=16 smoke run. All directly measured cells are logged in
+\texttt{results/raw/exp3}. Deterministic predictions are in
+Table~\ref{tab:pack-cost}; upload/download should match the formulas (one context ct plus
+$B$ action cts for Naive/Reuse, one context plus one packed action ct for Packed).}
+\label{tab:exp3-comp}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}crlrrrrrr@{}}
+\toprule
+$B$ & Recipe & Source & Enc (s) & Act (s) & Pred (s) & Upload (MB) & Download (MB) & Rotations \\
+\midrule
+1 & Naive & derived$^\dagger$ & 125.1 & 19.6 & 40.6 & 60.8 & 1.1 & 502 \\
+1 & Reuse & derived & 125.1 & 19.6 & 40.6 & 60.8 & 1.1 & 502 \\
+1 & Packed & direct & 128.5 & 19.8 & 39.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+2 & Naive & direct & 256.1 & 40.1 & 80.5 & 91.2 & 2.1 & 1004 \\
+2 & Reuse & direct & 128.5 & 39.7 & 78.2 & 91.2 & 2.1 & 684 \\
+2 & Packed & direct & 125.3 & 19.4 & 38.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+4 & Naive & derived & 500.3 & 78.3 & 162.3 & 152.1 & 4.2 & 2008 \\
+4 & Reuse & direct & 126.3 & 77.5 & 154.3 & 152.1 & 4.2 & 1048 \\
+4 & Packed & direct & 126.4 & 19.7 & 39.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+8 & Naive & derived & 1000.7 & 156.7 & 324.7 & 273.7 & 8.4 & 4016 \\
+8 & Reuse & derived & 125.1 & 156.7 & 324.7 & 273.7 & 8.4 & 1776 \\
+8 & Packed & direct & 124.0 & 19.4 & 38.7 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+16 & Naive & derived & 2001.3 & 313.4 & 649.3 & 517.0 & 16.8 & 8032 \\
+16 & Reuse & derived & 125.1 & 313.4 & 649.3 & 517.0 & 16.8 & 3232 \\
+16 & Packed & direct & 130.0 & 20.5 & 39.8 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+32 & Naive & derived & 4002.7 & 626.8 & 1298.6 & 1003.7 & 33.6 & 16064 \\
+32 & Reuse & derived & 125.1 & 626.8 & 1298.6 & 1003.7 & 33.6 & 6144 \\
+32 & Packed & direct & 125.1 & 19.9 & 40.1 & 60.8 & 1.1 & 507 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment 4: multi-step encrypted prediction}
+\label{sec:exp4}
+We do not run multi-step rollout or planning under encryption and make no claim about it.
+The encrypted graph predicts one next latent per candidate and scores $B\le32$ one-step
+candidates in a single packed pass; this is multi-action scoring, not planning. A two-step
+rollout would require either feeding the encrypted prediction back as context (a second
+step adds a further $\ge7$ levels plus normalisation, exceeding the 28-level chain) or
+client-mediated decrypt/re-encrypt between steps (which changes the threat model and makes
+the client part of the loop). Both are future work. We do not evaluate goal-conditioned
+costs, closed-loop control or action-sequence optimisation, and no results for such settings
+are reported or implied.
+
+\subsection{Threats to validity}
+\label{sec:exp-validity}
+\emph{Timing.} FHE timings are CPU-only and depend strongly on threading: the same graph
+took 320.30~s (default) versus 196.31~s (tuned \texttt{OMP=8}) for one candidate. The host
+is shared and latency varies with load; no GPU FHE or bootstrapping is used and no claim of
+optimized or interactive latency is made. \emph{Derived cells.} Parts of Experiment~3 (Naive
+for $B\ne2$, Reuse for $B\notin\{2,4\}$) are derived from measured components and checked
+for linearity; they are labelled ``derived'' and are not direct measurements. \emph{Model
+and data.} The data are regenerated PushT (600 episodes), not the official HDF5 release;
+the model is a single 82{,}368-parameter snapshot selected on the same validation split used
+for reporting; there is no separate test split, no multi-seed variance and no confidence
+interval. The 12 correctness samples and 32-candidate ablation set are drawn from that
+validation split. \emph{Metrics.} Latent MSE, relative L2 and cosine are in a random
+64-dimensional projection of the teacher space; the state probe is a linear readout and the
+Tiny/native \LeWM{} probe protocols are not directly comparable. \emph{Scope.} The encrypted
+graph is $E_\theta,A_\phi,P_\psi$ only; the teacher is offline. No multi-step, planning,
+malicious-security, circuit-privacy or model-privacy claims are supported by these
+experiments. The novelty claim remains subject to the audit's access limitations and
+concurrent-work risk (Section~\ref{sec:rel-gap}); the audit should be repeated before
+release.

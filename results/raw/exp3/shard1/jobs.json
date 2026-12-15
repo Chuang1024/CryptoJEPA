@@ -1,0 +1,1 @@
+[{"dataset": "ablation", "recipe": "naive", "B": 2, "sample": 0}, {"dataset": "ablation", "recipe": "reuse", "B": 2, "sample": 0}, {"dataset": "ablation", "recipe": "packed", "B": 4, "sample": 0}, {"dataset": "ablation", "recipe": "packed", "B": 16, "sample": 0}]

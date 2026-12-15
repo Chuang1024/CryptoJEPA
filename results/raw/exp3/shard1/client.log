@@ -1,0 +1,5 @@
+[client] ready: 4 jobs, port 9721
+[client] job 0 (naive B=2 ds=ablation s=0): e2e=377.8s enc=0.51s dec=0.12s rel_l2=3.99e-05 cos=1.000000 server_eval=376.7s
+[client] job 1 (reuse B=2 ds=ablation s=0): e2e=247.6s enc=0.53s dec=0.12s rel_l2=3.67e-05 cos=1.000000 server_eval=246.5s
+[client] job 2 (packed B=4 ds=ablation s=0): e2e=185.9s enc=0.37s dec=0.06s rel_l2=2.23e-05 cos=1.000000 server_eval=185.1s
+[client] job 3 (packed B=16 ds=ablation s=0): e2e=191.0s enc=0.37s dec=0.06s rel_l2=2.31e-05 cos=1.000000 server_eval=190.3s

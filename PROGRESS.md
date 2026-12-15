@@ -18,11 +18,18 @@
 - **M2 (real FHE end-to-end) — DONE.** Real OpenFHE CKKS client/server split; trained
   weights; 16 held-out samples exported; correctness suite run (see `results/raw/exp1`).
   FHE vs slot simulator: max abs 1.13e-5, rel L2 1.39e-5, cos 1.000000. Levels 14/3/28.
-- **M3 (reuse/packing + experiments) — DONE for Experiments 1-3** (raw logs
-  `results/raw/exp1`, `exp3`, `fhe_smoke_clean_omp16.json`, keygen; tables
-  `results/tables/`). Experiment 4 (multi-step rollout) **not run** (optional; not claimed).
-- **M4 (paper/release) — IN PROGRESS / DONE at hand-off:** full paper in `../paper`
-  (Overleaf repo), README, release notes, v0.1.0 tag; final novelty audit updated.
+- **M3 (reuse/packing + experiments) — DONE for Experiments 1-3.** Exp1: 12 held-out
+  samples, client/server split, cos 1.000000, rel L2 ≤9.15e-5, eval mean 182.8 s. Exp2:
+  keygen 3.10 s compute + 13.74 s serialisation; OMP=8 clean 134.93/20.49/40.89 s =
+  196.31 s eval (229.3 s wall); OMP=16 185.25 s; default 320.30 s; server RSS ≈29.1 GB.
+  Exp3: Packed direct at B=1..32, flat 182.0–190.3 s; at B=32: 185.1 s vs Naive
+  5928.7 s / Reuse 2051.1 s derived E2E (31.9× / 11.0×), 507 vs 16,064 / 6,144 rotations,
+  60.8 MB vs ≈1.00 GB upload, 1 vs 32 output cts; packed rel L2 ≤3.87e-5, cos
+  ≥0.999999999; Reuse B=2,4 and Naive B=2 direct confirm the component model.
+  Experiment 4 (multi-step rollout) **not run** (optional; not claimed).
+- **M4 (paper/release) — DONE.** Full paper in `../paper` (35 pp; Overleaf pushed commit
+  `f9a6de7`), arXiv package `release/arxiv/` + zip, README, CHANGELOG, CITATION, release
+  notes + checklist, final novelty audit; v0.1.0 tag; GitHub release materials.
 
 ### Key design decisions (final)
 - **Frozen LeWM teacher instead of EMA/SIGReg**: EMA-target + SIGReg and shared-target

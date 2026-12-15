@@ -44,9 +44,12 @@ inference system for Joint-Embedding Predictive Architectures.
   - Exp2 system performance: tuned single-candidate eval 185.3 s (enc 125.1, act 20.6,
     pred 40.6), wall 217.5 s; default threading 320.3 s; keygen/serialization/load,
     memory, communication (`results/tables/exp2_*.md`).
-  - Exp3 ablation B∈{1,2,4,8,16,32}: Packed measured directly at every B; Reuse direct
-    at B=2,4; Naive direct at B=2; larger Naive/Reuse derived from measured components
-    with linearity checks (`results/tables/exp3_*.md`).
+  - Exp3 ablation B∈{1,2,4,8,16,32}: Packed measured directly at every B (eval
+    182.0–190.3 s, flat); at B=32: 185.1 s vs Naive 5928.7 s / Reuse 2051.1 s derived
+    E2E (31.9× / 11.0× speedups), 507 vs 16,064 / 6,144 rotations, 60.8 MB vs ~1.00 GB
+    upload, 1 vs 32 output cts, packaged candidates rel L2 ≤3.87e-5 (cos ≥0.999999999);
+    direct Naive B=2 and Reuse B=2,4 confirm the component model (raw:
+    `results/raw/exp3`, tables: `results/tables/exp3_*`).
   - Exp4 multi-step rollout: not run (optional; not claimed).
 - **Paper** (English LaTeX, Overleaf repo): full manuscript with threat model, design,
   security analysis, experiments, limitations; arXiv package in `release/arxiv/`.

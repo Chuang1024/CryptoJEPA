@@ -63,8 +63,19 @@ candidate, OMP_NUM_THREADS=16, 16-vCPU cgroup quota:
 encoder 125.1 s + action 20.6 s + predictor 40.6 s = **185.3 s** eval (wall 217.5 s including
 setup); FHE vs slot-simulator max abs **1.13e-5**, rel L2 **1.39e-5**, cosine **1.000000**;
 levels 14 / 3 / 28 (depth 28); eval keys 6.0528 GB, fresh ciphertext 30.4 MB, upload 60.8 MB,
-download 1.05 MB. Full Experiment 1/2/3 numbers: `results/tables/`, `results/raw/exp1`,
-`results/raw/exp3`, `results/raw/fhe_smoke_clean_omp16.json`.
+download 1.05 MB.
+* **Experiment 1 (12 held-out samples, client/server split):** FHE vs plaintext cosine
+  **1.000000** on all 12, relative L2 **2.75e-5–9.15e-5** (mean 4.62e-5), max abs up to
+  **1.95e-4**, evaluation mean **182.8 s** per sample (two concurrent OMP=8 servers).
+* **Experiment 3 (Naive/Reuse/Packed, B∈{1,2,4,8,16,32}, one context + B candidate
+  actions):** Packed is measured directly at every B and is flat at **182.0–190.3 s**
+  evaluation; at B=32 it uses **507 rotations vs 16,064 (Naive) / 6,144 (Reuse)** and cuts
+  end-to-end latency by **31.9× vs Naive** and **11.0× vs Reuse** (derived Naive/Reuse at
+  B=32; direct Naive B=2 and Reuse B=2,4 confirm the component model), while returning
+  1 ciphertext instead of 32 and uploading 60.8 MB instead of ~1.00 GB. All packed
+  candidates match plaintext with cosine ≥0.999999999 and relative L2 ≤3.87e-5.
+  (Exp3 raw: `results/raw/exp3`; tables: `results/tables/exp3_*`; Exp4 multi-step rollout
+  was not run and is not claimed.)
 
 ## How CryptoJEPA works
 

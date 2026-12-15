@@ -52,8 +52,13 @@ We aim to be first, not necessarily fastest.
      + predictor 40.6 s = **185.3 s** eval, wall 217.5 s; default threading 320.3 s;
      setup/keygen/memory/communication in `results/tables/exp2_*.md`.
    - Exp 3: B ∈ {1,2,4,8,16,32} × {Naive, Reuse, Packed}; Packed measured directly at
-     all B; Reuse direct at B=2,4; Naive direct at B=2; larger Naive/Reuse derived from
-     measured components with linearity checks.
+     all B and flat at **182.0–190.3 s** evaluation; at B=32: **185.1 s** vs Naive
+     5928.7 s / Reuse 2051.1 s derived E2E (**31.9× / 11.0×** speedups), **507** vs
+     16,064 / 6,144 rotations, 60.8 MB vs ~1.00 GB upload, 1 vs 32 output cts; all
+     packed candidates rel L2 ≤3.87e-5, cosine ≥0.999999999. Reuse direct at B=2,4 and
+     Naive direct at B=2 confirm the component model (376.7 s vs 370.5 s predicted;
+     358.1 s vs 365.8 s predicted). Raw: `results/raw/exp3`; tables:
+     `results/tables/exp3_*`.
    - Exp 4 (multi-step rollout): **not run**; not claimed.
 7. **Paper**: full English manuscript with threat model, FHE design, security analysis,
    experiments, limitations, reproducibility appendix (`release/arxiv/`).
@@ -98,5 +103,10 @@ See README §Reproducing. Raw logs: `results/raw/`; generated tables:
 - [x] Real CKKS only in formal experiments (simulator labelled as reference).
 - [x] Client/server process split, serialization, no sk on server.
 - [x] Final novelty audit updated; no direct prior FHE-JEPA work found.
-- [x] Paper placeholders resolved (no `PENDING` markers in final PDF).
-- [x] README, CHANGELOG, CITATION, LICENSE, release notes, arXiv package.
+- [x] Paper placeholders resolved (no `PENDING` markers in final 35-page PDF); pushed to
+      Overleaf (commit `f9a6de7`); arXiv source + PDF in `release/arxiv/` and
+      `release/cryptojepa-v0.1.0-arxiv.zip`.
+- [x] README, CHANGELOG, CITATION, LICENSE, release notes, checklist, arXiv package.
+- [x] GitHub `main` updated and tag `v0.1.0` pushed. (`gh` CLI is not installed on the
+      authoring host; the GitHub Release page can be created from the tag using
+      `release/v0.1.0/RELEASE_NOTES.md` as the body.)

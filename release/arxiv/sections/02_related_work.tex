@@ -1,0 +1,163 @@
+\section{Related Work}
+\label{sec:related}
+
+\subsection{JEPAs and latent world models}
+\label{sec:rel-jepa}
+LeCun's position paper proposed the Joint-Embedding Predictive Architecture as a
+non-generative route to autonomous intelligence: predict representations of unobserved
+content in a learned latent space rather than reconstructing pixels~\cite{lecun2022path}.
+I-JEPA instantiated this for images with a context encoder, a target encoder and a latent
+predictor~\cite{assran2023ijepa}; V-JEPA extended feature prediction to
+video~\cite{bardes2024vjepa}; V-JEPA~2 added an action-conditioned latent world model
+(V-JEPA~2-AC) for robot planning~\cite{assran2025vjepa2}; VL-JEPA brought the architecture
+to vision--language representation prediction~\cite{chen2026vljepa}. LeJEPA introduced
+SIGReg (Sketched Isotropic Gaussian Regularization) to avoid collapse without heuristic
+tricks~\cite{balestriero2025lejepa}, and \LeWM{} combined a SIGReg-regularised JEPA
+objective with an action-conditioned predictor to train stably end-to-end from pixels and
+plan in latent space~\cite{maes2026lewm}. \LeWM{} is our plaintext reference: the official
+checkpoint has 18{,}034{,}478 parameters (a 12-layer, 192-wide ViT-tiny encoder, a 6-layer
+AdaLN predictor and an action embedder), and it supplies the frozen targets for \Tiny{}
+(Section~\ref{sec:tiny}).
+
+For privacy, the key fact is that JEPA inference is neither classification nor
+autoregressive generation: it combines a visual encoder, an action encoder and an
+action-conditioned predictor whose output is another latent, possibly scored or rolled out
+against a goal latent. A private JEPA system must protect observations, actions and
+intermediate latents, not only a final label. Generic private transformer inference does
+not expose this interface, and the JEPA-specific evaluation (latent prediction quality,
+state probes, multi-action scoring) is absent from that literature.
+
+\subsection{FHE and private inference for vision and transformers}
+\label{sec:rel-fhe}
+CKKS~\cite{cheon2017ckks} supports approximate arithmetic on packed encrypted real vectors
+and is the natural FHE scheme for neural networks; OpenFHE~\cite{albadawi2022openfhe} is a
+widely used open-source implementation. Leveled CKKS inference requires polynomial
+approximations of nonlinearities, careful multiplicative-depth budgeting and SIMD slot
+packing with rotations; bootstrapping is expensive and avoided when a circuit fits the
+modulus chain. These primitives are mature prior art and not our contribution.
+
+FHE private inference began with CryptoNets~\cite{dowlin2016cryptonets} (leveled HE and
+polynomial activations for CNN classification) and Gazelle~\cite{juvekar2018gazelle} (HE
+plus garbled circuits). Transformer systems followed: THE-X approximated GELU, softmax and
+LayerNorm for BERT under HE~\cite{chen2022thex}; Iron combined HE matrix multiplication
+with MPC nonlinearities~\cite{hao2022iron}; BOLT used hybrid BFV HE and MPC with ML
+optimisations for BERT~\cite{pang2024bolt}; CipherFormer used HE plus garbled circuits with
+low round complexity~\cite{wang2024cipherformer}; NEXUS is a non-interactive RNS-CKKS
+transformer protocol~\cite{zhang2025nexus}; PowerFormer is an HE language
+model~\cite{park2025powerformer}; BLB fuses operators across hybrid CKKS and
+MPC~\cite{xu2025blb}; CipherFlow compiles HE/MPC placement for BERT-base and
+ViT-B/16~\cite{zhang2026cipherflow}; MOAI is a non-interactive HE transformer with
+rotation-free softmax and LayerNorm~\cite{zhang2026moai}. On the MPC side, PrivFormer
+performs three-party honest-majority transformer inference~\cite{akimoto2023privformer}
+and MPCViT searches MPC-friendly ViT attention~\cite{zeng2023mpcvit}. zkCNN proves the
+integrity of CNN predictions rather than hiding inputs~\cite{liu2021zkcnn}.
+
+These works establish that encrypted transformer inference is feasible and provide
+reusable building blocks; \CJEPA{} uses standard CKKS operations and does not claim to be
+the first FHE transformer system. None constructs a JEPA: they evaluate classification,
+retrieval or language tasks, and none has a visual context encoder paired with an action
+encoder and an action-conditioned latent predictor. A generic compiler such as CipherFlow
+could in principle accept a JEPA graph, but it evaluates only BERT-base and ViT-B/16 and
+implements no JEPA; the ability to compile a graph is not an evaluation of a JEPA inference
+system. Table~\ref{tab:related} summarises the boundary.
+
+\subsection{Encrypted control, dynamics and reinforcement learning}
+\label{sec:rel-control}
+Encrypted model-predictive control and encrypted RL are the closest \emph{dynamics-model}
+analogues. Alexandru et al.\ outsource linear MPC using partially homomorphic
+encryption~\cite{alexandru2018cloudmpc}; Kong et al.\ train an encrypted RNN (HE-RNN) with
+Chebyshev activations and integrate it into MPC for nonlinear process
+control~\cite{kong2026hernnmpc}; Suh et al.\ use FHE with bootstrapping for RL policy
+synthesis~\cite{suh2025rerl}; and Holaza et al.\ evaluate an FHE-encrypted polynomial
+explicit MPC control law on a laboratory process~\cite{holaza2026encryptedmpc}. These
+systems encrypt low-dimensional state, control or process dynamics; none has a visual
+encoder, a JEPA context/target predictor or action-conditioned latent planning over images.
+``Homomorphic world models'' in Naoumi et al.~\cite{naoumi2026homomorphicwm} refers to
+Lie-algebraic latent transitions, not homomorphic encryption. They are boundary evidence,
+not competitors.
+
+\subsection{Privacy-adjacent SSL, federated JEPA training and world-model security}
+\label{sec:rel-adjacent}
+Lensemble is the closest JEPA-plus-privacy project, but it is a federated \emph{training}
+effort rather than encrypted inference~\cite{bakhta2026lensemble}: secure aggregation and
+differential privacy are building blocks with deferred live claims, the proof layer has no
+cryptographic proof yet, and it does not use FHE or encrypt the encoder/predictor for
+server-side evaluation. BYOL privacy combines BYOL, federated learning, differential
+privacy and PySEAL~\cite{riad2025byolprivacy}; full-text inspection shows HE is used to
+\emph{simulate} encrypted gradient aggregation (only final-layer gradients), not encrypted
+inference, and BYOL is not a JEPA. Poly-GRACE designs HE-compatible polynomial graph SSL
+but does not report encrypted execution~\cite{pandey2025polygrace}. EMF performs encrypted
+masked modelling and momentum contrastive learning on JPEG-compliant encrypted images for
+retrieval, not FHE~\cite{kabir2026emf}. A genomic FHE autoencoder is a genuine FHE + SSL
+system, but for tabular genotype imputation~\cite{pratapa2024genomic}. ``Homomorphic
+self-supervised learning'' is a title-level false friend: ``homomorphic'' there means
+equivariant representations~\cite{keller2023homomorphicssl}.
+
+Several vision systems encrypt only part of the pipeline: HE CXR compresses images with a
+plaintext VQGAN on the client and runs a CKKS classifier on the latent~\cite{kim2025hecxr};
+Federated ViT + HE encrypts only [CLS] tokens for aggregation and an encrypted
+classifier~\cite{amin2026fedvit}; neither encrypts the visual encoder or is a JEPA. Other
+``privacy-preserving'' JEPA systems are non-cryptographic: Net-JEPA applies JEPA to
+encrypted network traffic~\cite{wang2026netjepa}; WiFi-JEPA and PhysRF-WorldJEPA use
+camera-free or radar sensing~\cite{kim2026wifijepa,huang2026physrfworldjepa};
+JEPA-Prune uses a JEPA objective for PII-related pruning~\cite{shaaban2026jepaprune}; the
+7steps H-JEPA app encrypts weights at rest with AES-GCM while running plaintext local WASM
+inference~\cite{thorben2026sevensteps}; and Nsoh combines a JEPA behavioural engine with
+zero-knowledge proofs in an authorisation protocol, not an encrypted
+inference~\cite{nsoh2026hcztia}. A growing security literature studies adversarial goal
+images, backdoors, plan verification and watermarking for latent world
+models~\cite{bhonsikar2026spoofing,riano2026worldlies,tian2026roundtrip,parameshwaran2026dwm,comi2026gait};
+these motivate confidentiality but do not provide it.
+
+\subsection{Positioning and gap}
+\label{sec:rel-gap}
+Table~\ref{tab:related} makes the boundary explicit. Generic FHE/MPC transformer
+inference, encrypted control, HE-compatible or encrypted-domain SSL and private
+JEPA-adjacent training are prior art; an end-to-end encrypted JEPA inference pipeline with
+encrypted visual encoding, encrypted action encoding and encrypted action-conditioned
+latent prediction is not. The companion novelty audit (324 raw query entries plus a
+targeted 12-query final-design re-audit; 49 verified references; last search 15 December
+2026) found no direct prior work, and its closest near-misses are exactly the works above.
+Because the audit has access limitations and concurrent work remains possible, we say ``to
+the best of our knowledge'', scope the claim to the system built here (\Tiny{}, target
+encoder offline), and note that a future compiler could compile a JEPA graph without
+having implemented or evaluated a JEPA device; it would not subsume the JEPA-specific
+co-design, layout, packing and evaluation reported here.
+
+\begin{table}[htbp]
+\centering
+\caption{Functional boundary between \CJEPA{} and representative prior work. ``JEPA''
+indicates whether the work implements or evaluates a JEPA-family architecture
+(training-only is marked). ``Enc.\ visual enc.'' and ``Enc.\ latent pred.'' refer
+specifically to a JEPA visual encoder and latent predictor; ``N/A'' means the work has no
+JEPA component. ``E2E'' means the entire inference path for the work's own computation
+object runs over encrypted data; ``Partial'' covers hybrid or partial encryption.
+Compiled from the companion related-work analysis; every entry was checked against its
+cited source.}
+\label{tab:related}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}p{1.05cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Work & JEPA & Enc.\ visual enc. & Enc.\ latent pred. & E2E & Crypto technique; computation object \\
+\midrule
+CryptoNets~\cite{dowlin2016cryptonets} & No & N/A & N/A & Yes & Leveled HE; CNN classification \\
+Gazelle~\cite{juvekar2018gazelle} & No & N/A & N/A & Yes & HE + GC; CNN inference \\
+THE-X~\cite{chen2022thex} & No & N/A & N/A & Yes & HE; BERT-family inference \\
+NEXUS~\cite{zhang2025nexus} & No & N/A & N/A & Yes & RNS-CKKS, non-interactive; BERT inference \\
+PowerFormer~\cite{park2025powerformer} & No & N/A & N/A & Yes & HE; language-model inference \\
+BOLT~\cite{pang2024bolt} & No & N/A & N/A & Yes & BFV HE + MPC; BERT inference \\
+CipherFlow~\cite{zhang2026cipherflow} & No & N/A & N/A & Yes & HE/MPC compiler; BERT-base, ViT-B/16 \\
+HE CXR~\cite{kim2025hecxr} & No & No (plaintext VQGAN) & No (classifier only) & Partial & CKKS; chest X-ray classification \\
+Fed.\ ViT + HE~\cite{amin2026fedvit} & No & No (plaintext ViT) & No (classifier only) & Partial & CKKS on [CLS] tokens; histopathology classification \\
+HE-RNN MPC~\cite{kong2026hernnmpc} & No & N/A & N/A & Yes (control) & HE + MPC; encrypted RNN dynamics and MPC \\
+Lensemble~\cite{bakhta2026lensemble} & Yes (training) & No & No & No (training only) & DP + secure-aggregation primitives (not live); federated JEPA training \\
+BYOL privacy~\cite{riad2025byolprivacy} & No (BYOL) & No & No & No & FL + DP + simulated HE; image classification \\
+Poly-GRACE~\cite{pandey2025polygrace} & No & No & No & No (no encrypted execution) & HE-compatible only; graph SSL \\
+Genomic FHE autoencoder~\cite{pratapa2024genomic} & No & N/A & N/A & Yes (imputation) & FHE; genomic genotype imputation \\
+\midrule
+\textbf{\CJEPA{} (ours)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & Leveled CKKS, 128-bit classical; encrypted JEPA latent prediction \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -216,13 +216,14 @@ def exp3_tables():
         elif B == 1 and t_single is not None:
             rows.append(["Naive", B, "measured*", enc1, act1, pred1, t_single, None, 60828838, 1051099, 1, close["accuracy_vs_sim"]["rel_l2"], close["accuracy_vs_sim"]["cosine"]])
         elif t_single is not None:
-            rows.append(["Naive", B, "derived", None, None, None, B * t_single, None, (1 + B) * 30410000, B * 1051099, B, None, None])
+            rows.append(["Naive", B, "derived", None, None, None, B * t_single, B * t_single + 0.67, 60828838 + (B - 1) * 30414419, B * 1051099, B, None, None])
         # Reuse
         if ("reuse", B) in measured:
             m = measured[("reuse", B)]
             rows.append(["Reuse", B, "measured", m["encoder_s"], m["action_s"], m["predictor_s"], m["eval_s"], m["e2e_s"], m["upload"], m["download"], m["n_out"], m["rel_l2"], m["cos"]])
         elif enc1 is not None:
-            rows.append(["Reuse", B, "derived", enc1, B * act1, B * pred1, enc1 + B * (act1 + pred1), None, (1 + B) * 30410000, B * 1051099, B, None, None])
+            ev = enc1 + B * (act1 + pred1)
+            rows.append(["Reuse", B, "derived", enc1, B * act1, B * pred1, ev, ev + 0.67, 60828838 + (B - 1) * 30414419, B * 1051099, B, None, None])
         # Packed
         if ("packed", B) in measured:
             m = measured[("packed", B)]
@@ -249,7 +250,8 @@ def exp3_tables():
         "Experiment 3 — Naive / Reuse / Packed ablation over B in {1,2,4,8,16,32}",
         "Measured rows come from real client/server runs (results/raw/exp3); * B=1 single-candidate "
         "reference is the clean OMP_NUM_THREADS=16 run (results/raw/fhe_smoke_clean_omp16.json). "
-        "Derived rows use the measured components: Naive(B)=B*T_single, Reuse(B)=T_enc+B*(T_act+T_pred); "
+        "Derived rows use the measured components: Naive(B)=B*T_single, Reuse(B)=T_enc+B*(T_act+T_pred), "
+        "E2E = eval + 0.67 s per-request client overhead, upload = 60,828,838 + (B-1)*30,414,419 B, download = B*1,051,099 B; "
         "linearity is validated by the directly measured Naive B=2 and Reuse B=2,4 rows. "
         "Packed is measured directly at every B. Upload: Naive/Reuse send 1 x ct + B action cts; "
         "Packed sends 1 x ct + 1 packed action ct; outputs B vs 1 cts.",

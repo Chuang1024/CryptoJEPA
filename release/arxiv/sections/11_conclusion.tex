@@ -1,0 +1,53 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \CJEPA, to the best of our knowledge the first end-to-end fully homomorphic
+inference system for a Joint-Embedding Predictive Architecture. The system is a two-party,
+semi-honest CKKS pipeline: the client holds the secret key and only resizes, standardises,
+patchifies and encrypts its observations and actions; the server evaluates the visual
+context encoder, action encoder and action-conditioned latent predictor on ciphertexts and
+returns an encrypted predicted latent, never decrypting. The target encoder is used offline
+for training and evaluation only and is not part of the encrypted graph. The firstness claim
+is qualified and scoped: it rests on a systematic audit of 49 verified references with
+search closed on 15 December 2026 (324 logged queries plus a targeted 12-query final-design
+re-audit), which found no direct prior work; access limitations and concurrent-work risk
+remain, and the audit should be repeated before release. \CJEPA{} is a first system, not a
+claim to be the fastest.
+
+Making this possible required co-design. \Tiny{} is an 82{,}368-parameter FHE-friendly JEPA
+with causal quadratic attention, square activations, bias-free action encoding, additive
+action conditioning, one encoder block, one predictor block and a degree-2 polynomial
+RMSNorm evaluated by exactly the same polynomial in PyTorch and FHE. On PushT it reduces
+next-latent MSE by 19.0\% over context copy (0.4433 vs.\ 0.5474) and raises cosine from
+0.6336 to 0.6969, while remaining far from the \LeWM{} teacher (0.1135 / 0.9372)---a gap we
+report openly. The CKKS engine uses $N=65{,}536$, 32{,}768 slots, depth 28, 128-bit
+classical security and no bootstrapping, with a duplicated-state cyclic BSGS layout,
+block-sum quadratic attention, two-sided patch embedding, a polynomial RMSNorm with a
+duplicated-state mask trick, and 51 shared rotation indices. The graph consumes exactly 28
+levels (measured 14/3/28); encrypted evaluation matches the plaintext slot-level reference
+to $1.36\times10^{-5}$ maximum absolute error with cosine 1.000000, while the model's own
+prediction error is five orders of magnitude larger, so the accuracy loss relative to
+\LeWM{} is architectural, not cryptographic.
+
+For multi-action queries we formalised Naive, Reuse and Packed recipes and proved that the
+packed layout leaves each candidate's computation identical to its single-candidate
+computation. Packing up to 32 candidates in one ciphertext uses 507 rotations versus
+16{,}064 for Naive and 6{,}144 for Reuse at $B=32$, and reduces per-query communication from
+roughly 1.00~GB/33.6~MB to 60.83~MB/1.05~MB; the packed circuit is fixed at $B_{\max}=32$, so
+its server work is independent of $B\le32$. We implemented the protocol as two OS processes
+exchanging serialized ciphertexts over TCP. A tuned clean single-candidate CPU evaluation
+takes 196.3~s on a 16-vCPU container (320.3~s with default threading), honest about the cost
+of a first FHE JEPA: this is a feasibility system, not an interactive or optimized one.
+
+The limitations are as important as the results. \Tiny{} is a small, distillation-trained
+model; its quadratic activations make training stable only to a best epoch-60 snapshot; the
+graph has no level slack and no bootstrapping; the engine is CPU-only; packing is limited to
+one context and $B\le32$; multi-step rollout, planning, encrypted training and malicious
+security are not implemented; and the threat model is semi-honest with explicit leakage of
+sizes, $B$/recipe, timing and query patterns. Closing the gap to \LeWM{}-scale JEPAs will
+require bootstrapping or deeper parameter sets, larger and more stable FHE-friendly
+architectures, GPU/FPGA CKKS acceleration, and encrypted planning/rollout experiments,
+together with a formal leakage proof and a repeated novelty audit. We believe the
+combination of a JEPA-specific FHE co-design, a working CKKS engine and explicit multi-action
+packing is a useful foundation for private latent world models, and we have been careful to
+state exactly what it does and does not establish.
