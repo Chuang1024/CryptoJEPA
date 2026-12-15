@@ -1,0 +1,15 @@
+# Training / plaintext reference (Python 3.10+; tested with Python 3.12 + torch 2.8 cu128)
+torch>=2.2
+numpy>=1.26
+einops>=0.7
+h5py>=3.10
+zstandard>=0.22
+scipy>=1.11
+matplotlib>=3.8
+PyYAML>=6.0
+psutil>=5.9
+tqdm>=4.66
+
+# FHE runtime (Python 3.10 env; `pip install openfhe==1.6.1.0.22.4` on Ubuntu 22.04)
+# openfhe==1.6.1.0.22.4
+openfhe==1.6.1.0.22.4

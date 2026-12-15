@@ -1,0 +1,56 @@
+# CryptoJEPA-Tiny: FHE-friendly JEPA for PushT
+name: cryptojepa-tiny
+seed: 3072
+
+data:
+  dataset: pusht
+  image_size: 32            # client-side resize of the 224x224 PushT frames
+  patch_size: 8             # 4x4 = 16 patches
+  in_channels: 3
+  history_size: 2           # context frames; predictor predicts the next latent
+  num_preds: 1
+  frameskip: 5              # 5 environment steps per latent transition
+  action_dim: 2
+  action_chunk: 10          # frameskip * action_dim
+  val_fraction: 0.1
+  num_train_samples: 20000
+  num_val_samples: 1000
+
+model:
+  model_dim: 64
+  latent_dim: 64
+  mlp_dim: 128
+  heads: 1
+  encoder_depth: 1
+  predictor_depth: 2
+  attention: poly_quadratic  # a_ij = (s_ij + c)^2, c = 1; no softmax / division
+  attn_c: 1.0
+  encoder_attention: causal  # CLS token last; patch p attends to patches <= p
+  activation: square         # x -> x^2
+  norm: none                 # no LayerNorm in the FHE graph
+  action_encoder:
+    hidden_dim: 32
+    activation: square
+    bias: false              # keeps zero-padded action blocks exactly zero
+  action_conditioning: additive  # u_t = W_z z_t + W_a a_emb_t
+  projector: linear          # 64 -> 64
+  target_encoder: ema        # EMA copy, stop-gradient (LeWM-style shared encoder also ablatable)
+  ema_decay: 0.996
+
+loss:
+  prediction: mse
+  sigreg_weight: 0.09
+  sigreg:
+    knots: 17
+    num_proj: 1024
+
+train:
+  epochs: 30
+  batch_size: 256
+  lr: 0.001
+  weight_decay: 0.01
+  betas: [0.9, 0.95]
+  warmup_steps: 500
+  grad_clip: 1.0
+  precision: bf16
+  num_workers: 8

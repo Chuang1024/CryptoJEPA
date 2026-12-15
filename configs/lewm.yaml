@@ -1,0 +1,63 @@
+# Official LeWorldModel (LeWM) reproduction settings (M1, plaintext reference)
+# Source: https://github.com/lucas-maes/le-wm (commit 8edfeb336732b5f3ce7b8b210d0ba370a09e2cac)
+# Checkpoint: quentinll/lewm-pusht (HuggingFace), config.json + weights.pt
+name: lewm-pusht
+upstream:
+  repo: https://github.com/lucas-maes/le-wm
+  commit: 8edfeb336732b5f3ce7b8b210d0ba370a09e2cac
+  checkpoint: https://huggingface.co/quentinll/lewm-pusht
+  paper: https://arxiv.org/abs/2603.19312
+  license: MIT
+
+model:
+  encoder:
+    type: vit_hf
+    size: tiny
+    patch_size: 14
+    image_size: 224
+    hidden_size: 192
+    num_hidden_layers: 12
+    num_attention_heads: 3
+    intermediate_size: 768
+    use_mask_token: false
+  predictor:
+    type: ARPredictor
+    num_frames: 3
+    input_dim: 192
+    hidden_dim: 192
+    output_dim: 192
+    depth: 6
+    heads: 16
+    dim_head: 64
+    mlp_dim: 2048
+    dropout: 0.1
+  action_encoder:
+    type: Embedder
+    input_dim: 10
+    smoothed_dim: 10
+    emb_dim: 192
+    mlp_scale: 4
+  projector:
+    type: MLP
+    input_dim: 192
+    hidden_dim: 2048
+    output_dim: 192
+    norm: BatchNorm1d
+  pred_proj:
+    type: MLP
+    input_dim: 192
+    hidden_dim: 2048
+    output_dim: 192
+    norm: BatchNorm1d
+
+data:
+  frameskip: 5
+  history_size: 3
+  num_preds: 1
+  image_size: 224
+
+reproduction:
+  metric: next_latent_prediction
+  eval_split: val
+  num_eval_samples: 256
+  seed: 42

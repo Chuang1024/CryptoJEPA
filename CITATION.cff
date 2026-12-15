@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use CryptoJEPA, please cite the paper (placeholder until release)."
+title: "CryptoJEPA: The First End-to-End Fully Homomorphic Inference System for Joint-Embedding Predictive Architectures"
+type: software
+authors:
+  - name: "CryptoJEPA Authors"
+version: 0.1.0
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/Chuang1024/CryptoJEPA"
+keywords:
+  - fully homomorphic encryption
+  - CKKS
+  - joint-embedding predictive architecture
+  - world models
+  - privacy-preserving inference

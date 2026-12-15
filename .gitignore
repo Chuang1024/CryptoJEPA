@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Secrets and credentials — never commit
+.private/
+*.pem
+*.key
+secrets/
+server.env
+!configs/server.example.env
+
+# Data, checkpoints, FHE key material and ciphertexts
+data/
+datasets/
+checkpoints/
+*.h5
+*.hdf5
+*.zst
+*.ckpt
+*.pt
+*.pth
+*.npz
+*.npy
+*.bin
+*.ciphertext
+*.fhe
+keys/
+fhe_keys/
+eval_keys/
+secret_key*
+
+# Experiment artefacts that are large
+results/raw/*.bin
+results/raw/*.npz
+results/figures/*.pdf.tmp
+wandb/
+runs/
+tb_logs/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,53 @@
+# CKKS / FHE configuration (OpenFHE 1.6.1)
+scheme: CKKS
+library: OpenFHE
+security_level: HEStd_128_classic
+ring_dim: 65536
+first_mod_bits: 60
+scaling_mod_bits: 40
+multiplicative_depth: 28
+batch_size: 32768
+scaling_technique: FLEXIBLEAUTO
+bootstrapping: false           # leveled evaluation at depth <= 28
+
+layout:
+  block_size: 256              # CKKS slots per token block
+  tokens_per_ciphertext: 128   # 32768 / 256
+  token_dim: 64                # non-zero slots per block = model dim
+  patch_dim: 192               # 8*8*3, placed in slots [0,192) of patch blocks
+  encoder_frame_stride: 33     # 17 tokens + 16 zero pad blocks
+  encoder_tokens: 17           # 16 patches + 1 CLS
+  predictor_stride: 3          # 2 tokens + 1 zero pad block
+  predictor_tokens: 2
+  max_candidates_packed: 32    # 32 * 3 = 96 blocks <= 128
+
+operators:
+  linear:
+    method: bsgs
+    baby_step: 8
+    giant_step: 8
+    rotation_sign: positive    # shares R_{+1,+2,+4,+8,+16,+32} with block-sum
+  block_sum:
+    offsets: [1, 2, 4, 8, 16, 32, 64, 128]
+  attention:
+    kernel: quadratic
+    c: 1.0
+    causal: true
+  gather:
+    method: masked_rotations
+    batch_rescale: true
+
+# Union of all rotation indices required for one end-to-end inference.
+# feature BSGS: +1..+7 and +8,+16,...,+56
+# block sum:    +1,+2,+4,+8,+16,+32,+64,+128
+# encoder:      +256,+512,...,+4096 (16 causal shifts)
+# gather:       +4096, +12288
+# predictor:    +256 (causal shift for H=2)
+# replication:  -768,-1536,-3072,-6144,-12288
+rotation_indices:
+  feature_bsgs: [1, 2, 3, 4, 5, 6, 7, 8, 16, 24, 32, 40, 48, 56]
+  block_sum: [1, 2, 4, 8, 16, 32, 64, 128]
+  encoder_shifts: [256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2304, 2560, 2816, 3072, 3328, 3584, 3840, 4096]
+  gather: [4096, 12288]
+  predictor_shifts: [256]
+  replicate: [-768, -1536, -3072, -6144, -12288]
