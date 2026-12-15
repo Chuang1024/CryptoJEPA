@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use CryptoJEPA, please cite the paper and repository below."
-title: "CryptoJEPA: Fully Homomorphic Inference for Joint-Embedding Predictive Architectures"
+title: "CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models"
 type: software
 authors:
   - name: "CryptoJEPA Authors"

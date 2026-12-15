@@ -1,5 +1,6 @@
 # CryptoJEPA v0.1.0 — release notes
 
+**Paper title:** CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models
 **Date:** 2026-12-15
 **Tag:** `v0.1.0`
 **Repository:** https://github.com/Chuang1024/CryptoJEPA

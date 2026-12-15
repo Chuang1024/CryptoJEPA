@@ -1,7 +1,7 @@
 # CryptoJEPA paper (Overleaf repo)
 
-LaTeX source for **CryptoJEPA: Fully Homomorphic Inference for Joint-Embedding
-Predictive Architectures** (Tingchuang Zhang, December 2026).
+LaTeX source for **CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned
+JEPA World Models** (Tingchuang Zhang, December 2026).
 
 This checkout is the Overleaf repository at `paper/`. **Do not push from here**; the
 lead handles the Overleaf update. The source compiles with `pdflatex` + `bibtex`

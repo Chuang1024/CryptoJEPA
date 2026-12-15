@@ -1,6 +1,6 @@
 # CryptoJEPA
 
-**The First End-to-End Fully Homomorphic Inference System for Joint-Embedding Predictive Architectures** *(to the best of our knowledge)*
+**First End-to-End FHE Inference for Action-Conditioned JEPA World Models** *(to the best of our knowledge)*
 
 CryptoJEPA enables privacy-preserving JEPA inference directly over encrypted visual
 observations and actions. Unlike conventional private-inference systems designed for
@@ -234,7 +234,7 @@ environment and collection policy (`swm/PushT-v1`, `WeakPolicy(dist_constraint=1
 
 ```bibtex
 @misc{cryptojepa2026,
-  title  = {CryptoJEPA: Fully Homomorphic Inference for Joint-Embedding Predictive Architectures},
+  title  = {CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models},
   author = {Tingchuang Zhang},
   year   = {2026},
   note   = {Preprint; code and artifacts: https://github.com/Chuang1024/CryptoJEPA}
