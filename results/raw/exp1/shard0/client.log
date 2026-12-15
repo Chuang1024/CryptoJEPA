@@ -1,0 +1,7 @@
+[client] ready: 6 jobs, port 9700
+[client] job 0 (single B=1 ds=eval s=0): e2e=183.6s enc=0.33s dec=0.06s rel_l2=3.45e-05 cos=1.000000 server_eval=182.9s
+[client] job 1 (single B=1 ds=eval s=2): e2e=182.6s enc=0.35s dec=0.06s rel_l2=6.72e-05 cos=1.000000 server_eval=182.0s
+[client] job 2 (single B=1 ds=eval s=4): e2e=184.8s enc=0.36s dec=0.06s rel_l2=2.76e-05 cos=1.000000 server_eval=184.1s
+[client] job 3 (single B=1 ds=eval s=6): e2e=181.9s enc=0.42s dec=0.06s rel_l2=2.75e-05 cos=1.000000 server_eval=181.1s
+[client] job 4 (single B=1 ds=eval s=8): e2e=184.0s enc=0.37s dec=0.07s rel_l2=5.21e-05 cos=1.000000 server_eval=183.3s
+[client] job 5 (single B=1 ds=eval s=10): e2e=184.0s enc=0.40s dec=0.06s rel_l2=5.44e-05 cos=1.000000 server_eval=183.2s

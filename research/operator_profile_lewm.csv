@@ -1,0 +1,36 @@
+name,module,kind,detail,input_shapes,output_shape,params
+encoder.patch,Conv2d,conv2d,"(14, 14)","[[3, 3, 224, 224]]","[3, 192, 16, 16]",113088
+encoder.blocks.0,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.1,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.2,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.3,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.4,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.5,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.6,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.7,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.8,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.9,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.10,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder.blocks.11,ViTBlock,vit_block,LN-MHSA-res-LN-MLP-res,"[[3, 257, 192]]","[3, 257, 192]",0
+encoder,LeWMViT,patch_embed+pos+cls+blocks+LN,ViT-tiny,"[[3, 3, 224, 224]]","[3, 257, 192]",49536
+projector,MLP,mlp_bn_gelu,Linear-BatchNorm-GELU-Linear,"[[3, 192]]","[3, 192]",0
+action_encoder,Embedder,action_encoder,Conv1d+Linear+SiLU+Linear,"[[1, 3, 10]]","[1, 3, 192]",0
+predictor.transformer.layers.0.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.0.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.0,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.1.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.1.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.1,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.2.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.2.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.2,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.3.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.3.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.3,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.4.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.4.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.4,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.5.attn,Attention,predictor_attention,causal softmax attention,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.5.mlp,FeedForward,predictor_ffn,LayerNorm-Linear-GELU-Linear,"[[1, 3, 192]]","[1, 3, 192]",0
+predictor.transformer.layers.5,ConditionalBlock,adaln_block,AdaLN-zero MSA+MLP,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",0
+predictor,ARPredictor,predictor,pos_emb+6xAdaLN-block,"[[1, 3, 192], [1, 3, 192]]","[1, 3, 192]",576

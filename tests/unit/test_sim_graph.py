@@ -77,7 +77,9 @@ def main():
     y2 = graph.forward_packed(x_ct, bk.encrypt(a_slots2))
     p2 = extract_predictions(bk.decrypt(y2), packed=True, B=B)
     with torch.no_grad():
-        pred_pt2 = model.predict(z_ctx, torch.from_numpy(all_actions))
+        # packed graph reuses sample 0's context latents for every candidate
+        z_rep_pt = z_ctx[:1].expand(B, -1, -1).contiguous()
+        pred_pt2 = model.predict(z_rep_pt, torch.from_numpy(all_actions))
     ref2 = pred_pt2[:, -1].numpy()
     print("packed: max abs err =", np.abs(p2 - ref2).max(), "rel L2 =",
           np.linalg.norm(p2 - ref2) / (np.linalg.norm(ref2) + 1e-12))

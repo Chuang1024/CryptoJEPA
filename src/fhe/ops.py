@@ -196,6 +196,54 @@ def quadratic_attention(x, weights: dict, shifts, bias_pts: dict, bk):
     return duplicate(Y, bk)
 
 
+# FHE-friendly polynomial RMSNorm, matching models/tiny.py:RMSNORM_COEFFS.
+# q(r) = c0 + c1*r + c2*r^2 with r = mean(x^2);  z = x * q(r).
+# The graph evaluates p(S) = c0 + (c1/64) S + (c2/4096) S^2 with S = sum_j x_j^2,
+# so no extra plaintext scaling is needed.  Cost: square (+1), S^2 (+1),
+# linear combination (+1), x*p (+1) = 4 multiplicative levels.
+RMSNORM_COEFFS = (0.618797577, -0.028625668, 0.000450330)
+
+
+def poly_rmsnorm(x, bk, duplicated: bool, coeffs=RMSNORM_COEFFS):
+    """Polynomial RMSNorm over 64-wide token states.
+
+    If ``duplicated`` the input is ``[v, v]`` in slots [0,128) of each token
+    block and the result is ``[z, z]``; otherwise the input is a single copy in
+    [0,64) and the result is a single copy in [0,64).  The polynomial is the
+    same one used by the PyTorch model, so there is no approximation gap.
+    """
+    c0, c1, c2 = coeffs
+    sq = bk.rescale(bk.square(x))                       # [v^2, v^2] or [v^2]
+    if duplicated:
+        S = block_sum(sq, bk)                           # sum on [0,64) per token block
+    else:
+        sqd = bk.add(sq, bk.rot(sq, -layout.D))         # [v^2, v^2]
+        S = block_sum(sqd, bk)                          # sum on [0,64)
+    S2 = bk.rescale(bk.square(S))                       # S^2 on [0,64)
+    c1s = bk.pt(_tile_pattern(c1 / 64.0, 64), 0)
+    c2s = bk.pt(_tile_pattern(c2 / 4096.0, 64), 0)
+    c0s = bk.pt(_tile_pattern(c0, 64), 0)
+    p = bk.add(bk.mul_pt(S, c1s), bk.mul_pt(S2, c2s))   # pending
+    p = bk.rescale(bk.add_pt(p, c0s))                   # normal at [0,64)
+    if duplicated:
+        # `block_sum` is only exact on slots [0,64); the values on [64,128) are
+        # partial sums.  Mask them off (+1 level), then replicate p to both copies.
+        mask = bk.pt(_tile_pattern(1.0, 64), 0)
+        p0 = bk.rescale(bk.mul_pt(p, mask))             # [p, 0]
+        p = bk.add(p0, bk.rot(p0, -layout.D))           # [p, p]
+        return bk.rescale(bk.mul_ct(x, p))              # [v*p, v*p]
+    y = bk.rescale(bk.mul_ct(x, p))                     # [v*p] on [0,64)
+    return y
+
+
+def _tile_pattern(val: float, width: int) -> np.ndarray:
+    """Constant ``val`` on [0,width) of every token block."""
+    vec = np.zeros(M, dtype=np.float64)
+    for b in range(layout.N_BLOCKS):
+        vec[b * L: b * L + width] = val
+    return vec
+
+
 def gather_cls(x, masks, bk):
     """Select the CLS states at blocks 16 and 49 and place them at blocks 0,1."""
     m0, m1 = masks

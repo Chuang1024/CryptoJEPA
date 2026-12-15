@@ -143,6 +143,26 @@ def save_client_material(cc, keys, root: str, rotation_indices=None, verbose: bo
     return sizes
 
 
+def export_server_bundle(client_keydir: str, server_dir: str, verbose: bool = True):
+    """Copy public material (context, public key, eval keys, meta) to a server dir.
+
+    The secret key is never copied.  The server process is only given this directory.
+    """
+    import shutil
+
+    kp = KeyPaths(client_keydir)
+    os.makedirs(server_dir, exist_ok=True)
+    copied = {}
+    for name in [kp.context, kp.public_key, kp.eval_mult_key, kp.eval_rot_key, kp.meta]:
+        src = kp.path(name)
+        dst = os.path.join(server_dir, name)
+        shutil.copyfile(src, dst)
+        copied[name] = os.path.getsize(dst)
+    if verbose:
+        print(f"[CKKS] exported server bundle to {server_dir}: {copied}")
+    return copied
+
+
 def load_context(root: str):
     from openfhe import BINARY, DeserializeCryptoContextString
 

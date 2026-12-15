@@ -1,0 +1,95 @@
+{
+  "mode": "single",
+  "B": 1,
+  "weights": "runs/h_a1_wd02/fhe_weights.npz",
+  "sim": {
+    "build_s": 0.2938046045601368,
+    "pred_shape": [
+      1,
+      64
+    ],
+    "ops": {
+      "add": 1563,
+      "add_pt": 18,
+      "mul_pt": 1420,
+      "mul_ct": 40,
+      "square": 26,
+      "rotate": 502,
+      "rescale": 0,
+      "level_burn": 0,
+      "encrypt": 2,
+      "decrypt": 1
+    }
+  },
+  "client_setup": {
+    "reused_keys": true,
+    "key_bytes": {
+      "context_bytes": 2005,
+      "public_key_bytes": 30412743,
+      "secret_key_bytes": 15207406,
+      "eval_mult_key_bytes": 116403661,
+      "eval_rot_key_bytes": 5936376569,
+      "eval_key_bytes": 6052780230,
+      "serialization_s": 16.52032071724534
+    }
+  },
+  "server_setup": {
+    "load_eval_keys_s": {
+      "eval_mult_load_s": 0.2798939049243927,
+      "eval_rot_load_s": 11.843583837151527
+    },
+    "graph_build_s": 41.123094756156206,
+    "eval_key_bytes": 6052780230
+  },
+  "encryption": {
+    "encrypt_x_s": 0.22014545276761055,
+    "encrypt_a_s": 0.37575864791870117,
+    "upload_x_bytes": 30414419,
+    "upload_a_bytes": 30414419,
+    "upload_total_bytes": 60828838
+  },
+  "evaluation": {
+    "encoder_s": 228.67311441525817,
+    "encoder_level": 14,
+    "action_encoder_s": 36.10039973631501,
+    "action_level": 3,
+    "predictor_s": 55.52422234043479,
+    "predictor_level": 28,
+    "deserialize_inputs_s": 0.2174249328672886,
+    "eval_total_s": 320.29773649200797
+  },
+  "fhe_ops": {
+    "add": 1563,
+    "add_pt": 18,
+    "mul_pt": 1424,
+    "mul_ct": 40,
+    "square": 26,
+    "rotate": 502,
+    "rescale": 235,
+    "level_burn": 4,
+    "encrypt": 0,
+    "decrypt": 0,
+    "times_s": {
+      "rotate": 52.638991,
+      "mul_pt": 113.197292,
+      "add": 122.343135,
+      "rescale": 23.460193,
+      "add_pt": 1.388982,
+      "mul_ct": 4.635949,
+      "square": 2.317876
+    }
+  },
+  "communication": {
+    "download_bytes": 1051099,
+    "serialize_output_s": 0.0007255412638187408,
+    "decrypt_s": 0.005847040563821793
+  },
+  "accuracy_vs_sim": {
+    "mse": 3.056928709292694e-11,
+    "rel_l2": 1.5997785673037482e-05,
+    "cosine": 0.9999999999802801,
+    "max_abs": 1.338564233521744e-05,
+    "ref_norm": 2.7648575980200234
+  },
+  "wall_s": 362.8246459439397
+}

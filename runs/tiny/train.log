@@ -1,0 +1,314 @@
+[distill] train=30000 val=3000 enc=1 pred=1 mlp=64 align=1.0
+[epoch 000] loss=2.0731 pred=1.0173 align=1.0558 | val_mse=0.9917 cos=0.053 copy_mse=1.0295 teacher_mse=0.1135 std=0.13 (2s)
+[epoch 001] loss=1.9657 pred=0.9821 align=0.9836 | val_mse=0.9458 cos=0.218 copy_mse=0.9186 teacher_mse=0.1135 std=0.17 (3s)
+[epoch 002] loss=2.0166 pred=1.1436 align=0.8730 | val_mse=0.8765 cos=0.328 copy_mse=0.8479 teacher_mse=0.1135 std=0.35 (4s)
+[epoch 003] loss=1.6736 pred=0.8495 align=0.8242 | val_mse=0.8358 cos=0.360 copy_mse=0.8183 teacher_mse=0.1135 std=0.40 (5s)
+[epoch 004] loss=1.5930 pred=0.8053 align=0.7877 | val_mse=0.8057 cos=0.397 copy_mse=0.7951 teacher_mse=0.1135 std=0.46 (7s)
+[epoch 005] loss=1.5216 pred=0.7637 align=0.7578 | val_mse=0.7792 cos=0.428 copy_mse=0.7772 teacher_mse=0.1135 std=0.50 (8s)
+[epoch 006] loss=1.4709 pred=0.7350 align=0.7359 | val_mse=0.7490 cos=0.458 copy_mse=0.7576 teacher_mse=0.1135 std=0.50 (9s)
+[epoch 007] loss=1.4257 pred=0.7076 align=0.7181 | val_mse=0.9847 cos=0.481 copy_mse=0.7466 teacher_mse=0.1135 std=0.78 (10s)
+[epoch 008] loss=1.4072 pred=0.7029 align=0.7042 | val_mse=0.6962 cos=0.501 copy_mse=0.7357 teacher_mse=0.1135 std=0.57 (11s)
+[epoch 009] loss=1.3607 pred=0.6677 align=0.6930 | val_mse=0.6821 cos=0.512 copy_mse=0.7273 teacher_mse=0.1135 std=0.57 (13s)
+[epoch 010] loss=1.3520 pred=0.6683 align=0.6837 | val_mse=0.6683 cos=0.525 copy_mse=0.7184 teacher_mse=0.1135 std=0.61 (14s)
+[epoch 011] loss=1.3079 pred=0.6333 align=0.6746 | val_mse=0.6610 cos=0.537 copy_mse=0.7132 teacher_mse=0.1135 std=0.63 (15s)
+[epoch 012] loss=1.3008 pred=0.6349 align=0.6659 | val_mse=0.6424 cos=0.545 copy_mse=0.7080 teacher_mse=0.1135 std=0.62 (16s)
+[epoch 013] loss=1.2700 pred=0.6110 align=0.6590 | val_mse=0.6384 cos=0.553 copy_mse=0.7015 teacher_mse=0.1135 std=0.63 (18s)
+[epoch 014] loss=1.2570 pred=0.6040 align=0.6530 | val_mse=0.6310 cos=0.555 copy_mse=0.6986 teacher_mse=0.1135 std=0.62 (19s)
+[epoch 015] loss=1.2438 pred=0.5963 align=0.6476 | val_mse=0.6296 cos=0.561 copy_mse=0.6956 teacher_mse=0.1135 std=0.64 (20s)
+[epoch 016] loss=1.2303 pred=0.5880 align=0.6423 | val_mse=0.6120 cos=0.570 copy_mse=0.6893 teacher_mse=0.1135 std=0.62 (21s)
+[epoch 017] loss=1.2168 pred=0.5797 align=0.6370 | val_mse=0.6071 cos=0.575 copy_mse=0.6869 teacher_mse=0.1135 std=0.63 (22s)
+[epoch 018] loss=1.2056 pred=0.5729 align=0.6327 | val_mse=0.6770 cos=0.581 copy_mse=0.6832 teacher_mse=0.1135 std=0.73 (24s)
+[epoch 019] loss=1622.4467 pred=1621.8182 align=0.6284 | val_mse=0.5892 cos=0.588 copy_mse=0.6771 teacher_mse=0.1135 std=0.66 (25s)
+[epoch 020] loss=35.6729 pred=35.0494 align=0.6234 | val_mse=0.6166 cos=0.591 copy_mse=0.6763 teacher_mse=0.1135 std=0.69 (26s)
+[epoch 021] loss=1.1699 pred=0.5515 align=0.6184 | val_mse=0.5728 cos=0.598 copy_mse=0.6686 teacher_mse=0.1135 std=0.67 (27s)
+[epoch 022] loss=1.1629 pred=0.5489 align=0.6140 | val_mse=0.5718 cos=0.601 copy_mse=0.6630 teacher_mse=0.1135 std=0.68 (29s)
+[epoch 023] loss=4608401619.1899 pred=4608401618.5861 align=0.6089 | val_mse=0.5700 cos=0.608 copy_mse=0.6578 teacher_mse=0.1135 std=0.69 (30s)
+[epoch 024] loss=1.1331 pred=0.5295 align=0.6035 | val_mse=0.5687 cos=0.611 copy_mse=0.6541 teacher_mse=0.1135 std=0.70 (31s)
+[epoch 025] loss=1.1199 pred=0.5213 align=0.5986 | val_mse=0.5513 cos=0.617 copy_mse=0.6488 teacher_mse=0.1135 std=0.70 (32s)
+[epoch 026] loss=1.1147 pred=0.5205 align=0.5942 | val_mse=0.5499 cos=0.620 copy_mse=0.6432 teacher_mse=0.1135 std=0.70 (33s)
+[epoch 027] loss=1.0997 pred=0.5103 align=0.5894 | val_mse=0.5455 cos=0.620 copy_mse=0.6403 teacher_mse=0.1135 std=0.70 (35s)
+[epoch 028] loss=1.0885 pred=0.5035 align=0.5850 | val_mse=0.8784 cos=0.628 copy_mse=0.6348 teacher_mse=0.1135 std=0.93 (36s)
+[epoch 029] loss=1.0797 pred=0.4995 align=0.5802 | val_mse=0.5268 cos=0.632 copy_mse=0.6286 teacher_mse=0.1135 std=0.71 (37s)
+[epoch 030] loss=1.0689 pred=0.4929 align=0.5760 | val_mse=0.5220 cos=0.635 copy_mse=0.6246 teacher_mse=0.1135 std=0.72 (38s)
+[epoch 031] loss=1.0616 pred=0.4899 align=0.5717 | val_mse=0.5274 cos=0.633 copy_mse=0.6224 teacher_mse=0.1135 std=0.72 (40s)
+[epoch 032] loss=1.0528 pred=0.4853 align=0.5674 | val_mse=0.5153 cos=0.640 copy_mse=0.6178 teacher_mse=0.1135 std=0.72 (41s)
+[epoch 033] loss=1.0457 pred=0.4821 align=0.5636 | val_mse=0.5117 cos=0.641 copy_mse=0.6134 teacher_mse=0.1135 std=0.72 (42s)
+[epoch 034] loss=1.0361 pred=0.4764 align=0.5597 | val_mse=0.5222 cos=0.643 copy_mse=0.6135 teacher_mse=0.1135 std=0.73 (43s)
+[epoch 035] loss=1.0295 pred=0.4735 align=0.5559 | val_mse=0.5221 cos=0.649 copy_mse=0.6073 teacher_mse=0.1135 std=0.74 (44s)
+[epoch 036] loss=1.0233 pred=0.4708 align=0.5525 | val_mse=0.4980 cos=0.652 copy_mse=0.6041 teacher_mse=0.1135 std=0.73 (46s)
+[epoch 037] loss=1.0155 pred=0.4664 align=0.5490 | val_mse=0.5029 cos=0.653 copy_mse=0.6022 teacher_mse=0.1135 std=0.73 (47s)
+[epoch 038] loss=1.0070 pred=0.4619 align=0.5451 | val_mse=0.4943 cos=0.657 copy_mse=0.5994 teacher_mse=0.1135 std=0.74 (48s)
+[epoch 039] loss=0.9991 pred=0.4579 align=0.5412 | val_mse=0.4926 cos=0.658 copy_mse=0.5956 teacher_mse=0.1135 std=0.72 (49s)
+[epoch 040] loss=0.9943 pred=0.4562 align=0.5381 | val_mse=0.4860 cos=0.660 copy_mse=0.5939 teacher_mse=0.1135 std=0.72 (51s)
+[epoch 041] loss=0.9882 pred=0.4532 align=0.5350 | val_mse=0.4839 cos=0.662 copy_mse=0.5919 teacher_mse=0.1135 std=0.73 (52s)
+[epoch 042] loss=0.9818 pred=0.4501 align=0.5317 | val_mse=0.4823 cos=0.665 copy_mse=0.5897 teacher_mse=0.1135 std=0.74 (53s)
+[epoch 043] loss=0.9774 pred=0.4482 align=0.5292 | val_mse=0.4850 cos=0.664 copy_mse=0.5863 teacher_mse=0.1135 std=0.73 (54s)
+[epoch 044] loss=0.9703 pred=0.4444 align=0.5258 | val_mse=0.4792 cos=0.670 copy_mse=0.5827 teacher_mse=0.1135 std=0.73 (55s)
+[epoch 045] loss=1.1700 pred=0.6468 align=0.5232 | val_mse=0.4741 cos=0.672 copy_mse=0.5828 teacher_mse=0.1135 std=0.75 (57s)
+[epoch 046] loss=0.9602 pred=0.4395 align=0.5207 | val_mse=0.4665 cos=0.676 copy_mse=0.5780 teacher_mse=0.1135 std=0.74 (58s)
+[epoch 047] loss=0.9538 pred=0.4362 align=0.5176 | val_mse=0.4712 cos=0.675 copy_mse=0.5768 teacher_mse=0.1135 std=0.74 (59s)
+[epoch 048] loss=202629317729.2191 pred=202629317728.7077 align=0.5158 | val_mse=0.4661 cos=0.679 copy_mse=0.5742 teacher_mse=0.1135 std=0.74 (60s)
+[epoch 049] loss=4105107.9201 pred=4105107.4123 align=0.5123 | val_mse=0.4688 cos=0.678 copy_mse=0.5715 teacher_mse=0.1135 std=0.74 (62s)
+[epoch 050] loss=0.9390 pred=0.4294 align=0.5097 | val_mse=0.4601 cos=0.682 copy_mse=0.5683 teacher_mse=0.1135 std=0.74 (63s)
+[epoch 051] loss=386456.2428 pred=386455.7401 align=0.5072 | val_mse=0.4618 cos=0.684 copy_mse=0.5661 teacher_mse=0.1135 std=0.75 (64s)
+[epoch 052] loss=0.9295 pred=0.4249 align=0.5046 | val_mse=0.4550 cos=0.688 copy_mse=0.5638 teacher_mse=0.1135 std=0.75 (65s)
+[epoch 053] loss=1.6343 pred=1.1320 align=0.5023 | val_mse=0.4569 cos=0.686 copy_mse=0.5628 teacher_mse=0.1135 std=0.75 (66s)
+[epoch 054] loss=3.6267 pred=3.1268 align=0.4999 | val_mse=0.4531 cos=0.689 copy_mse=0.5592 teacher_mse=0.1135 std=0.75 (68s)
+[epoch 055] loss=1.2153 pred=0.7178 align=0.4976 | val_mse=0.4578 cos=0.692 copy_mse=0.5586 teacher_mse=0.1135 std=0.76 (69s)
+[epoch 056] loss=180.4156 pred=179.9205 align=0.4951 | val_mse=0.5915 cos=0.692 copy_mse=0.5559 teacher_mse=0.1135 std=0.85 (70s)
+[epoch 057] loss=0.9114 pred=0.4185 align=0.4929 | val_mse=0.4520 cos=0.693 copy_mse=0.5558 teacher_mse=0.1135 std=0.76 (71s)
+[epoch 058] loss=1.0039 pred=0.5129 align=0.4909 | val_mse=0.4475 cos=0.696 copy_mse=0.5520 teacher_mse=0.1135 std=0.76 (72s)
+[epoch 059] loss=0.9231 pred=0.4346 align=0.4885 | val_mse=0.4474 cos=0.697 copy_mse=0.5491 teacher_mse=0.1135 std=0.76 (74s)
+[epoch 060] loss=154.0870 pred=153.6005 align=0.4865 | val_mse=0.4433 cos=0.697 copy_mse=0.5474 teacher_mse=0.1135 std=0.76 (75s)
+[epoch 061] loss=1.7447 pred=1.2603 align=0.4844 | val_mse=0.4437 cos=0.697 copy_mse=0.5468 teacher_mse=0.1135 std=0.76 (76s)
+[epoch 062] loss=174.7556 pred=174.2730 align=0.4827 | val_mse=1481223362130529484800.0000 cos=0.701 copy_mse=0.5478 teacher_mse=0.1135 std=38486573056.00 (77s)
+[epoch 063] loss=0.8872 pred=0.4066 align=0.4806 | val_mse=34681996.0000 cos=0.700 copy_mse=0.5444 teacher_mse=0.1135 std=5889.14 (79s)
+[epoch 064] loss=110.1998 pred=109.7214 align=0.4785 | val_mse=3292916575490197783686852640768.0000 cos=0.703 copy_mse=0.5493 teacher_mse=0.1135 std=1814634419978240.00 (80s)
+[epoch 065] loss=32105111763.1779 pred=32105111762.7052 align=0.4770 | val_mse=3854.5371 cos=0.701 copy_mse=0.5421 teacher_mse=0.1135 std=62.10 (81s)
+/root/miniconda3/lib/python3.12/site-packages/numpy/_core/_methods.py:132: RuntimeWarning: overflow encountered in reduce
+  ret = umr_sum(arr, axis, dtype, out, keepdims, where=where)
+/root/miniconda3/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2821: RuntimeWarning: overflow encountered in reduce
+  return sqrt(add.reduce(s, axis=axis, keepdims=keepdims))
+/root/miniconda3/lib/python3.12/site-packages/numpy/_core/_methods.py:201: RuntimeWarning: overflow encountered in reduce
+  ret = umr_sum(x, axis, dtype, out, keepdims=keepdims, where=where)
+[epoch 066] loss=63.7374 pred=63.2621 align=0.4753 | val_mse=inf cos=0.704 copy_mse=0.5482 teacher_mse=0.1135 std=inf (82s)
+/root/autodl-tmp/CryptoJEPA/repo/models/train_distill.py:90: RuntimeWarning: overflow encountered in square
+  "mse": float(np.mean(err ** 2)),
+/root/miniconda3/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2820: RuntimeWarning: overflow encountered in multiply
+  s = (x.conj() * x).real
+/root/miniconda3/lib/python3.12/site-packages/numpy/_core/_methods.py:190: RuntimeWarning: overflow encountered in square
+  x = um.square(x, out=x)
+[epoch 067] loss=4010.3942 pred=4009.9209 align=0.4733 | val_mse=inf cos=0.706 copy_mse=0.5684 teacher_mse=0.1135 std=inf (84s)
+[epoch 068] loss=17516.9639 pred=17516.4922 align=0.4718 | val_mse=inf cos=0.704 copy_mse=0.5480 teacher_mse=0.1135 std=inf (85s)
+[epoch 069] loss=940.2731 pred=939.8027 align=0.4704 | val_mse=inf cos=0.708 copy_mse=0.5947 teacher_mse=0.1135 std=inf (86s)
+[epoch 070] loss=28350.0596 pred=28349.5913 align=0.4683 | val_mse=inf cos=0.704 copy_mse=0.5641 teacher_mse=0.1135 std=inf (87s)
+[epoch 071] loss=370335.9656 pred=370335.5026 align=0.4671 | val_mse=inf cos=0.709 copy_mse=0.5987 teacher_mse=0.1135 std=inf (88s)
+[epoch 072] loss=680316395590.8668 pred=680316395590.4064 align=0.4651 | val_mse=1220135962066324453300256112640.0000 cos=0.710 copy_mse=0.5402 teacher_mse=0.1135 std=1104593849155584.00 (90s)
+[epoch 073] loss=23872.9265 pred=23872.4626 align=0.4637 | val_mse=88605819439828129935806552866816.0000 cos=0.711 copy_mse=0.5719 teacher_mse=0.1135 std=9413031788281856.00 (91s)
+[epoch 074] loss=12939909351993254084608.0000 pred=12939909351993254084608.0000 align=0.4625 | val_mse=437952229842399034161005330432.0000 cos=0.715 copy_mse=0.5801 teacher_mse=0.1135 std=661777754882048.00 (92s)
+[epoch 075] loss=78320303067072143818752.0000 pred=78320303067072143818752.0000 align=0.4604 | val_mse=499121840455680.0000 cos=0.712 copy_mse=0.5511 teacher_mse=0.1135 std=22341030.00 (93s)
+[epoch 076] loss=2643157232381112877056.0000 pred=2643157232381112877056.0000 align=0.4589 | val_mse=3357722968640716800.0000 cos=0.712 copy_mse=0.5551 teacher_mse=0.1135 std=1832408960.00 (94s)
+[epoch 077] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (96s)
+[epoch 078] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (97s)
+[epoch 079] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (98s)
+[epoch 080] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (99s)
+[epoch 081] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (99s)
+[epoch 082] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (100s)
+[epoch 083] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (101s)
+[epoch 084] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (102s)
+[epoch 085] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (103s)
+[epoch 086] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (104s)
+[epoch 087] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (105s)
+[epoch 088] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (105s)
+[epoch 089] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (106s)
+[epoch 090] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (107s)
+[epoch 091] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (108s)
+[epoch 092] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (109s)
+[epoch 093] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (110s)
+[epoch 094] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (111s)
+[epoch 095] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (111s)
+[epoch 096] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (112s)
+[epoch 097] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (113s)
+[epoch 098] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (114s)
+[epoch 099] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (115s)
+[epoch 100] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (117s)
+[epoch 101] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (119s)
+[epoch 102] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (120s)
+[epoch 103] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (122s)
+[epoch 104] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (124s)
+[epoch 105] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (125s)
+[epoch 106] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (127s)
+[epoch 107] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (128s)
+[epoch 108] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (130s)
+[epoch 109] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (132s)
+[epoch 110] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (133s)
+[epoch 111] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (135s)
+[epoch 112] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (137s)
+[epoch 113] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (139s)
+[epoch 114] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (140s)
+[epoch 115] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (142s)
+[epoch 116] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (143s)
+[epoch 117] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (145s)
+[epoch 118] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (147s)
+[epoch 119] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (148s)
+[epoch 120] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (150s)
+[epoch 121] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (151s)
+[epoch 122] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (153s)
+[epoch 123] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (154s)
+[epoch 124] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (156s)
+[epoch 125] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (158s)
+[epoch 126] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (159s)
+[epoch 127] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (161s)
+[epoch 128] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (162s)
+[epoch 129] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (164s)
+[epoch 130] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (166s)
+[epoch 131] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (168s)
+[epoch 132] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (169s)
+[epoch 133] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (171s)
+[epoch 134] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (173s)
+[epoch 135] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (175s)
+[epoch 136] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (176s)
+[epoch 137] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (178s)
+[epoch 138] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (180s)
+[epoch 139] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (181s)
+[epoch 140] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (183s)
+[epoch 141] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (184s)
+[epoch 142] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (186s)
+[epoch 143] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (188s)
+[epoch 144] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (190s)
+[epoch 145] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (192s)
+[epoch 146] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (193s)
+[epoch 147] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (195s)
+[epoch 148] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (197s)
+[epoch 149] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (199s)
+[epoch 150] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (200s)
+[epoch 151] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (202s)
+[epoch 152] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (204s)
+[epoch 153] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (206s)
+[epoch 154] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (208s)
+[epoch 155] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (210s)
+[epoch 156] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (211s)
+[epoch 157] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (213s)
+[epoch 158] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (214s)
+[epoch 159] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (216s)
+[epoch 160] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (218s)
+[epoch 161] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (219s)
+[epoch 162] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (221s)
+[epoch 163] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (223s)
+[epoch 164] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (225s)
+[epoch 165] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (227s)
+[epoch 166] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (229s)
+[epoch 167] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (230s)
+[epoch 168] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (232s)
+[epoch 169] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (234s)
+[epoch 170] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (235s)
+[epoch 171] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (237s)
+[epoch 172] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (239s)
+[epoch 173] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (241s)
+[epoch 174] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (242s)
+[epoch 175] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (244s)
+[epoch 176] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (246s)
+[epoch 177] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (248s)
+[epoch 178] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (250s)
+[epoch 179] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (251s)
+[epoch 180] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (254s)
+[epoch 181] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (256s)
+[epoch 182] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (258s)
+[epoch 183] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (259s)
+[epoch 184] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (261s)
+[epoch 185] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (263s)
+[epoch 186] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (265s)
+[epoch 187] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (266s)
+[epoch 188] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (268s)
+[epoch 189] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (270s)
+[epoch 190] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (272s)
+[epoch 191] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (274s)
+[epoch 192] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (276s)
+[epoch 193] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (278s)
+[epoch 194] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (279s)
+[epoch 195] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (281s)
+[epoch 196] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (283s)
+[epoch 197] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (285s)
+[epoch 198] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (286s)
+[epoch 199] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (288s)
+[epoch 200] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (290s)
+[epoch 201] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (292s)
+[epoch 202] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (293s)
+[epoch 203] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (295s)
+[epoch 204] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (297s)
+[epoch 205] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (298s)
+[epoch 206] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (300s)
+[epoch 207] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (302s)
+[epoch 208] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (303s)
+[epoch 209] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (305s)
+[epoch 210] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (307s)
+[epoch 211] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (309s)
+[epoch 212] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (312s)
+[epoch 213] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (314s)
+[epoch 214] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (316s)
+[epoch 215] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (318s)
+[epoch 216] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (320s)
+[epoch 217] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (322s)
+[epoch 218] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (324s)
+[epoch 219] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (327s)
+[epoch 220] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (329s)
+[epoch 221] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (331s)
+[epoch 222] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (333s)
+[epoch 223] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (336s)
+[epoch 224] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (338s)
+[epoch 225] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (340s)
+[epoch 226] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (342s)
+[epoch 227] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (344s)
+[epoch 228] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (346s)
+[epoch 229] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (348s)
+[epoch 230] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (351s)
+[epoch 231] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (353s)
+[epoch 232] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (355s)
+[epoch 233] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (356s)
+[epoch 234] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (358s)
+[epoch 235] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (359s)
+[epoch 236] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (360s)
+[epoch 237] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (362s)
+[epoch 238] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (363s)
+[epoch 239] loss=nan pred=nan align=nan | val_mse=nan cos=nan copy_mse=nan teacher_mse=0.1135 std=nan (365s)
+[final] {
+ "cryptojepa_tiny_pred": {
+  "mse": 0.4433439075946808,
+  "rel_l2": 0.6445800065994263,
+  "cosine": 0.6969034075737,
+  "max_abs": 5.074764251708984
+ },
+ "state_keeping_context_latent": {
+  "mse": 0.5473744869232178,
+  "rel_l2": 0.7274831533432007,
+  "cosine": 0.6341416239738464,
+  "max_abs": 4.851237773895264
+ },
+ "state_keeping_teacher_latent": {
+  "mse": 0.19035221636295319,
+  "rel_l2": 0.3716157078742981,
+  "cosine": 0.8959561586380005,
+  "max_abs": 4.031200408935547
+ },
+ "teacher_lewm_predictor": {
+  "mse": 0.11350347846746445,
+  "rel_l2": 0.2897113561630249,
+  "cosine": 0.9372326135635376,
+  "max_abs": 3.697399139404297
+ },
+ "mean_baseline": {
+  "mse": 0.8618277907371521,
+  "rel_l2": 0.9338992238044739,
+  "cosine": 0.351155549287796,
+  "max_abs": 4.129331111907959
+ }
+}
+[state] {
+ "cryptojepa_tiny_pred": {
+  "mse": 12317.845703125,
+  "l2": 277.971923828125
+ },
+ "state_keeping_context_latent": {
+  "mse": 13188.04296875,
+  "l2": 288.240966796875
+ },
+ "state_keeping_teacher_latent": {
+  "mse": 11681.69921875,
+  "l2": 268.9287414550781
+ },
+ "teacher_lewm_predictor": {
+  "mse": 11289.3603515625,
+  "l2": 263.8055725097656
+ },
+ "target_latent_oracle": {
+  "mse": 11033.5078125,
+  "l2": 260.2464599609375
+ },
+ "state_keeping_true_state": {
+  "mse": 20931.21875,
+  "l2": 344.59637451171875
+ }
+}
+[distill] wrote fhe_eval_samples.npz: N=16
+[distill] wrote fhe_ablation.npz: B=32
+[distill] saved everything to runs/h_a1_wd02

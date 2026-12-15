@@ -43,12 +43,15 @@ def load_data(data_path, stats_path):
     if act_mean.shape[0] * frameskip == 10:
         act_mean = np.tile(act_mean, frameskip)
         act_std = np.tile(act_std, frameskip)
+    pix_mean = np.asarray(stats["pixel_mean"], dtype=np.float32).reshape(1, 1, 1, 1, 3)
+    pix_std = np.asarray(stats["pixel_std"], dtype=np.float32).reshape(1, 1, 1, 1, 3)
     out = {}
     for split in ("train", "val"):
         frames = z[f"{split}_frames"]  # (N,3,32,32,3) uint8
         actions = z[f"{split}_actions"]  # (N,2,10)
         states = z[f"{split}_states"]  # (N,3,7)
-        x = frames.astype(np.float32) / 127.5 - 1.0  # [-1, 1]
+        # per-channel standardisation (zero mean, unit variance) from train stats
+        x = (frames.astype(np.float32) / 255.0 - pix_mean) / pix_std
         a = (actions - act_mean) / act_std
         out[split] = {
             "frames": x.transpose(0, 1, 4, 2, 3).copy(),  # (N,3,3,32,32)
@@ -62,8 +65,10 @@ def evaluate(model, sigreg, data, cfg, device, batch_size=512, target_mode="ema"
     model.eval()
     H = cfg["data"]["history_size"]
     lam = cfg["loss"]["sigreg_weight"]
+    ls = float(cfg["loss"].get("latent_scale", 1.0))
     preds, targets, ctx_last, states_next = [], [], [], []
     tot_mse, tot_cos, tot_n = 0.0, 0.0, 0
+    zstd_sum, zstd_n, zmax_sum = 0.0, 0, 0.0
     with torch.no_grad():
         N = len(data["frames"])
         for s in range(0, N, batch_size):
@@ -74,13 +79,17 @@ def evaluate(model, sigreg, data, cfg, device, batch_size=512, target_mode="ema"
                 zt = model.encode(x[:, 1:], target=True)
             else:
                 zt = model.encode(x[:, 1:])
-            p = model.predict(z, a)
-            mse = (p - zt).pow(2).mean()
-            cos = F.cosine_similarity(p.reshape(-1, p.size(-1)), zt.reshape(-1, zt.size(-1)), dim=-1).mean()
+            p_scaled = model.predict(z * ls, a)
+            p = p_scaled / ls
+            mse = (p_scaled - zt * ls).pow(2).mean()
+            cos = F.cosine_similarity(p_scaled.reshape(-1, p.size(-1)), (zt * ls).reshape(-1, zt.size(-1)), dim=-1).mean()
             preds.append(p[:, -1].cpu().numpy())
             targets.append(zt[:, -1].cpu().numpy())
             ctx_last.append(z[:, -1].cpu().numpy())
             states_next.append(data["states"][s: s + batch_size, 2])
+            zstd_sum += float(z.std(dim=(0, 1)).mean().item()) * len(x)
+            zmax_sum += float(z.abs().max().item()) * len(x)
+            zstd_n += len(x)
             tot_mse += mse.item() * len(x)
             tot_cos += cos.item() * len(x)
             tot_n += len(x)
@@ -91,6 +100,8 @@ def evaluate(model, sigreg, data, cfg, device, batch_size=512, target_mode="ema"
     return {
         "pred_mse": tot_mse / tot_n,
         "pred_cos": tot_cos / tot_n,
+        "z_std": zstd_sum / max(1, zstd_n),
+        "z_max": zmax_sum / max(1, zstd_n),
         "pred_last_mse": float(np.mean((preds - targets) ** 2)),
         "pred_last_cos": float(np.mean(
             np.sum(preds * targets, -1) / (np.linalg.norm(preds, axis=-1) * np.linalg.norm(targets, axis=-1) + 1e-12))),
@@ -146,6 +157,15 @@ def main():
     ap.add_argument("--mlp-dim", type=int, default=None)
     ap.add_argument("--max-train-samples", type=int, default=None)
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--tail-weight", type=float, default=None,
+                    help="weight of mean(z^4) range regulariser (0 disables)")
+    ap.add_argument("--sigreg-weight", type=float, default=None)
+    ap.add_argument("--weight-decay", type=float, default=None)
+    ap.add_argument("--latent-scale", type=float, default=None,
+                    help="predictor operates on latent_scale * z (targets scaled likewise)")
+    ap.add_argument("--var-weight", type=float, default=None)
+    ap.add_argument("--shape-sigreg", type=int, default=None,
+                    help="1: scale-invariant SIGReg (shape only); 0: raw SIGReg")
     args = ap.parse_args()
 
     with open(args.config) as f:
@@ -166,6 +186,22 @@ def main():
         cfg["model"]["predictor_depth"] = args.predictor_depth
     if args.mlp_dim is not None:
         cfg["model"]["mlp_dim"] = args.mlp_dim
+    if args.sigreg_weight is not None:
+        cfg["loss"]["sigreg_weight"] = args.sigreg_weight
+    if args.weight_decay is not None:
+        cfg["train"]["weight_decay"] = args.weight_decay
+    if args.tail_weight is not None:
+        cfg["loss"]["tail_weight"] = args.tail_weight
+    if args.latent_scale is not None:
+        cfg["loss"]["latent_scale"] = args.latent_scale
+    if args.var_weight is not None:
+        cfg["loss"]["var_weight"] = args.var_weight
+    if args.shape_sigreg is not None:
+        cfg["loss"]["shape_sigreg"] = bool(args.shape_sigreg)
+    tail_w = float(cfg["loss"].get("tail_weight", 0.0))
+    var_w = float(cfg["loss"].get("var_weight", 0.0))
+    shape_sigreg = bool(cfg["loss"].get("shape_sigreg", True))
+    latent_scale = float(cfg["loss"].get("latent_scale", 1.0))
 
     torch.manual_seed(cfg["seed"])
     np.random.seed(cfg["seed"])
@@ -219,7 +255,7 @@ def main():
     for epoch in range(int(train_cfg["epochs"])):
         model.train()
         perm = rng.permutation(Ntr)
-        ep_loss, ep_pred, ep_sig, nb = 0.0, 0.0, 0.0, 0
+        ep_loss, ep_pred, ep_sig, ep_tail, ep_var, nb = 0.0, 0.0, 0.0, 0.0, 0.0, 0
         for it in range(steps_per_epoch):
             idx = perm[it * bs: (it + 1) * bs]
             x = torch.from_numpy(data["train"]["frames"][idx]).to(device)
@@ -236,10 +272,18 @@ def main():
                         z_target = model.encode(x[:, 1:], target=True)
                 else:
                     z_target = model.encode(x[:, 1:]).detach()
-                pred = model.predict(z, a)
-                pred_loss = (pred.float() - z_target.float()).pow(2).mean()
-                sig_loss = sigreg(z.transpose(0, 1).float())
-                loss = pred_loss + lam * sig_loss
+                pred = model.predict(z * latent_scale, a)
+                pred_loss = (pred.float() - z_target.float() * latent_scale).pow(2).mean()
+                zf = z.float()
+                if shape_sigreg:
+                    zstd_d = zf.std(dim=(0, 1), keepdim=True).detach().clamp_min(1e-6)
+                    shape_in = zf / zstd_d
+                else:
+                    shape_in = zf
+                sig_loss = sigreg(shape_in.transpose(0, 1))
+                var_loss = (zf.std(dim=(0, 1)) - 1.0).pow(2).mean()
+                tail_loss = zf.pow(4).mean()
+                loss = pred_loss + lam * sig_loss + var_w * var_loss + tail_w * tail_loss
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), float(train_cfg["grad_clip"]))
             opt.step()
@@ -247,22 +291,25 @@ def main():
                 decay = min(model.ema_decay, (1.0 + step) / (10.0 + step))
                 model.update_target(decay)
             step += 1
-            ep_loss += loss.item(); ep_pred += pred_loss.item(); ep_sig += sig_loss.item(); nb += 1
+            ep_loss += loss.item(); ep_pred += pred_loss.item(); ep_sig += sig_loss.item()
+            ep_tail += tail_loss.item(); ep_var += var_loss.item(); nb += 1
         # ---- validation ----
         ev = evaluate(model, sigreg, data["val"], cfg, device, target_mode=target_mode)
         rec = {
             "epoch": epoch, "step": step, "lr": lr,
             "train_loss": ep_loss / nb, "train_pred": ep_pred / nb, "train_sigreg": ep_sig / nb,
+            "train_tail": ep_tail / nb, "train_var": ep_var / nb,
             "val_pred_mse": ev["pred_mse"], "val_pred_cos": ev["pred_cos"],
+            "val_z_std": ev.get("z_std"), "val_z_max": ev.get("z_max"),
             "val_last_mse": ev["pred_last_mse"], "val_last_cos": ev["pred_last_cos"],
             "val_copy_mse": ev["copy_last_mse"], "val_mean_mse": ev["mean_last_mse"],
             "elapsed_s": time.time() - t_start,
         }
         logf.write(json.dumps(rec) + "\n"); logf.flush()
         print(f"[epoch {epoch:03d}] loss={rec['train_loss']:.4f} pred={rec['train_pred']:.4f} "
-              f"sig={rec['train_sigreg']:.4f} | val_mse={rec['val_pred_mse']:.4f} "
+              f"sig={rec['train_sigreg']:.4f} tail={rec['train_tail']:.2f} var={rec['train_var']:.3f} | val_mse={rec['val_pred_mse']:.4f} "
               f"cos={rec['val_pred_cos']:.3f} copy_mse={rec['val_copy_mse']:.4f} "
-              f"mean_mse={rec['val_mean_mse']:.4f} ({rec['elapsed_s']:.0f}s)", flush=True)
+              f"mean_mse={rec['val_mean_mse']:.4f} z_std={rec['val_z_std']:.3f} z_max={rec['val_z_max']:.1f} ({rec['elapsed_s']:.0f}s)", flush=True)
         if ev["pred_mse"] < best["val_pred_mse"]:
             best = {"val_pred_mse": ev["pred_mse"], "val_pred_cos": ev["pred_cos"], "epoch": epoch}
             torch.save({"model": model.state_dict(), "cfg": cfg, "epoch": epoch},

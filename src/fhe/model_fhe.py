@@ -31,6 +31,7 @@ from .ops import (
     block_sum,
     duplicate,
     gather_cls,
+    poly_rmsnorm,
     quadratic_attention,
     replicate_latents,
 )
@@ -170,6 +171,7 @@ class TinyFHEGraph:
             x = bk.add(x, self._mlp(x, blk, bias))
         z = gather_cls(x, self.gather_masks, bk)
         z = self.enc_proj(z, self.enc_proj_bias)
+        z = poly_rmsnorm(z, bk, duplicated=False)   # FHE-friendly latent RMSNorm (+4 levels)
         z = duplicate(z, bk)
         if replicate:
             z = replicate_latents(z, bk)
@@ -196,6 +198,7 @@ class TinyFHEGraph:
             )
             x = bk.add(x, attn)
             x = bk.add(x, self._mlp(x, blk, bi))
+        x = poly_rmsnorm(x, bk, duplicated=True)    # FHE-friendly predictor RMSNorm (+4 levels)
         return self.pred_out(x, bias["bout"])
 
     # ---- full pipelines ---------------------------------------------------

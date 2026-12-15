@@ -34,6 +34,27 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+# --------------------------------------------------------------------------- #
+# FHE-friendly latent normalisation: polynomial RMSNorm
+# --------------------------------------------------------------------------- #
+# q(r) = c0 + c1*r + c2*r^2 with r = mean(x^2), fitted so that sqrt(r)*q(r) is
+# close to 1 over a *wide* range r in [0.1, 40] and q stays positive, decreasing
+# and bounded on [0, 80] (see research/fhe_feasibility.md).  The wide plateau is
+# what keeps the quadratic network stable: a narrow fit diverges for outlier
+# tokens and creates a positive feedback loop.  The FHE graph evaluates the
+# *same* polynomial, so there is no approximation gap between the plaintext
+# reference and the encrypted model.  Cost in CKKS: 1 (square) + 2 (degree-2
+# poly) + 1 (x * q) = 4 multiplicative levels.
+RMSNORM_COEFFS = (0.618797577, -0.028625668, 0.000450330)
+
+
+def poly_rmsnorm(x: torch.Tensor, coeffs=RMSNORM_COEFFS) -> torch.Tensor:
+    """z = x * (c0 + c1*r + c2*r^2), r = mean(x^2) over the last dimension."""
+    c0, c1, c2 = coeffs
+    r = x.pow(2).mean(dim=-1, keepdim=True)
+    q = c0 + c1 * r + c2 * r.pow(2)
+    return x * q
+
 
 # --------------------------------------------------------------------------- #
 # Attention: quadratic kernel, no softmax, no division
@@ -176,7 +197,8 @@ class TinyEncoder(nn.Module):
         for blk in self.blocks:
             x = blk(x)
         cls_out = x[:, -1, :]  # CLS token
-        z = self.projector(cls_out)
+        z_pre = self.projector(cls_out)
+        z = poly_rmsnorm(z_pre)  # FHE-friendly polynomial RMSNorm (unit-RMS latent)
         return z.view(B, F, self.dim)
 
 
@@ -213,6 +235,7 @@ class TinyPredictor(nn.Module):
         x = u
         for blk in self.blocks:
             x = blk(x)
+        x = poly_rmsnorm(x)  # FHE-friendly polynomial RMSNorm before read-out
         return self.out_proj(x)
 
 
@@ -307,25 +330,38 @@ class TinyJEPA(nn.Module):
 # Weight initialisation and construction helpers
 # --------------------------------------------------------------------------- #
 def init_weights(model: nn.Module, seed: int = 0) -> None:
-    """Conservative init for quadratic-activation networks."""
+    """Kaiming-style init for quadratic-activation networks.
+
+    Inputs are standardised to zero mean / unit variance by the data pipeline, so
+    fan-in scaling ``gain / sqrt(fan_in)`` keeps pre-activations O(1).  Squared
+    activations are *not* sign-symmetric, so a tiny init (e.g. 0.02) collapses the
+    network: the CLS token and squared pre-activations drive the latent to zero and
+    the network cannot escape the collapse fixed point.  Residual-producing
+    projections use a 0.7 gain.
+    """
     g = torch.Generator().manual_seed(seed)
+    gains = {
+        "q_proj": 0.7, "k_proj": 0.7, "v_proj": 0.7, "o_proj": 0.5,
+        ".fc1": 0.7, ".fc2": 0.5, "projector": 0.7, "out_proj": 0.5,
+        "w_z": 0.7, "w_a": 0.7, "patch_embed": 1.0,
+        "action_encoder.fc1": 0.7, "action_encoder.fc2": 0.7,
+    }
     for name, m in model.named_modules():
         if isinstance(m, nn.Linear):
-            fan_in = m.in_features
-            # residual-producing projections start small
-            if "o_proj" in name or ".fc2" in name or "projector" in name or "out_proj" in name:
-                std = 0.5 / math.sqrt(fan_in)
-            elif "v_proj" in name or "w_z" in name or "w_a" in name:
-                std = 0.5 / math.sqrt(fan_in)
-            else:
-                std = 0.8 / math.sqrt(fan_in)
+            gain = 1.0
+            # longest matching suffix/segment wins (more specific first)
+            for key in sorted(gains, key=len, reverse=True):
+                if key in name:
+                    gain = gains[key]
+                    break
+            std = gain / math.sqrt(m.in_features)
             with torch.no_grad():
                 m.weight.normal_(0.0, std, generator=g)
                 if m.bias is not None:
                     m.bias.zero_()
     with torch.no_grad():
-        model.encoder.pos_embed.normal_(0.0, 0.02, generator=g)
-        model.encoder.cls_token.normal_(0.0, 0.02, generator=g)
+        model.encoder.pos_embed.normal_(0.0, 0.1, generator=g)
+        model.encoder.cls_token.normal_(0.0, 0.5, generator=g)
         model.predictor.b_u.zero_()
         if hasattr(model, "target_encoder"):
             model.target_encoder.load_state_dict(model.encoder.state_dict())

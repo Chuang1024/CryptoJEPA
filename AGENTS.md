@@ -38,13 +38,20 @@ Priority order (do not trade a higher priority for a lower one):
 
 ## Architecture summary (as implemented in v0.1)
 
-- `models/tiny.py` — **CryptoJEPA-Tiny**, the FHE-friendly JEPA (PyTorch reference).
+- `models/tiny.py` — **CryptoJEPA-Tiny**, the FHE-friendly JEPA (PyTorch reference:
+  quadratic attention, square activation, additive action conditioning, polynomial
+  RMSNorm; 82,368 student params).
+- `models/train_distill.py`, `scripts/build_targets.py` — training with a **frozen
+  official LeWorldModel target encoder** (offline only; 192-d → 64-d fixed projection,
+  unit-RMS targets) and latent prediction + alignment losses.
 - `models/lewm_repro.py` — official LeWorldModel (LeWM) reconstruction used for the
-  plaintext reference experiments (M1).
+  plaintext reference experiments (M1; 18.03M params).
 - `src/fhe/` — OpenFHE CKKS engine: parameters, slot layouts, BSGS matrix-vector
-  products, block-sum attention, serialization, client/server processes.
-- `src/packing/` — shared latent-state reuse and multi-action ciphertext packing
-  (Naive / Reuse / Packed).
+  products, block-sum quadratic attention, polynomial RMSNorm, serialization.
+- `src/client/`, `src/server/`, `src/fhe/protocol.py` — separate-process client/server
+  protocol (client holds sk; server has public bundle only).
+- `src/packing/` — implemented inside `src/fhe/model_fhe.py` + recipes in
+  `src/server/server.py` / `src/client/client.py` (Naive / Reuse / Packed).
 - `benchmarks/` — correctness, end-to-end performance and ablation drivers.
 - `research/` — novelty audit, related work, verified references, model analysis,
   operator profile and FHE feasibility.

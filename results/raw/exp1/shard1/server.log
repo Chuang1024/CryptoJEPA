@@ -1,0 +1,9 @@
+[graph] enc blocks=1, pred blocks=1, B_max=32
+SERVER_READY port=9701 setup={"load_context_s": 15.129243109375238, "graph_build_s": 34.455448649823666, "peer": "pk/sk NOT loaded (server has no secret key)"}
+[server] req#1 recipe=single B=1 sample=1 enc=132.2s act=19.5s pred=38.3s
+[server] req#2 recipe=single B=1 sample=3 enc=123.7s act=19.3s pred=38.2s
+[server] req#3 recipe=single B=1 sample=5 enc=123.1s act=19.3s pred=38.0s
+[server] req#4 recipe=single B=1 sample=7 enc=124.0s act=19.4s pred=38.8s
+[server] req#5 recipe=single B=1 sample=9 enc=123.4s act=19.5s pred=38.8s
+[server] req#6 recipe=single B=1 sample=11 enc=123.4s act=19.4s pred=38.7s
+[server] exit

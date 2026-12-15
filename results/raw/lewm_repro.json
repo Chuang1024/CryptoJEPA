@@ -1,0 +1,41 @@
+{
+  "checkpoint": "/root/autodl-tmp/CryptoJEPA/hf/weights.pt",
+  "params": 18034478,
+  "n_eval": 128,
+  "batch_size": 8,
+  "device": "cuda",
+  "latency_s_per_batch": 0.07798221847042441,
+  "latency_ms_per_sample": 9.747777308803052,
+  "metrics": {
+    "pred_vs_target": {
+      "mse": 0.09441948682069778,
+      "rel_l2": 0.2689836025238037,
+      "cosine": 0.9482041001319885,
+      "max_abs": 2.5928664207458496
+    },
+    "state_keeping_copy": {
+      "mse": 0.16574248671531677,
+      "rel_l2": 0.35239726305007935,
+      "cosine": 0.9103131294250488,
+      "max_abs": 3.32437801361084
+    },
+    "mean_latent_baseline": {
+      "mse": 0.7625265121459961,
+      "rel_l2": 0.8850489854812622,
+      "cosine": 0.4510287046432495,
+      "max_abs": 4.208318710327148
+    }
+  },
+  "state_probe_cv": {
+    "note": "5-fold CV ridge probe latent -> standardised 7-d state (frame 3); L2 in standardized state units; lambda chosen by inner CV over {0.1,1,10,100}",
+    "lambda": {
+      "probe": 100.0,
+      "copy": 100.0,
+      "pred": 100.0
+    },
+    "target_latent_oracle_l2": 1.7640571594238281,
+    "predicted_latent_l2": 1.7542617321014404,
+    "state_keeping_latent_l2": 1.775840401649475,
+    "state_keeping_true_state_l2": 1.9879865646362305
+  }
+}

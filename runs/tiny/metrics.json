@@ -1,0 +1,122 @@
+{
+  "run": "runs/h_a1_wd02",
+  "epoch": 60,
+  "align_weight": 1.0,
+  "config": {
+    "data": {
+      "dataset": "pusht",
+      "image_size": 32,
+      "patch_size": 8,
+      "in_channels": 3,
+      "history_size": 2,
+      "num_preds": 1,
+      "frameskip": 5,
+      "action_dim": 2,
+      "action_chunk": 10,
+      "val_fraction": 0.1,
+      "num_train_samples": 20000,
+      "num_val_samples": 1000
+    },
+    "model": {
+      "model_dim": 64,
+      "latent_dim": 64,
+      "mlp_dim": 64,
+      "heads": 1,
+      "encoder_depth": 1,
+      "predictor_depth": 1,
+      "attention": "poly_quadratic",
+      "attn_c": 1.0,
+      "encoder_attention": "causal",
+      "activation": "square",
+      "norm": "none",
+      "action_encoder": {
+        "hidden_dim": 32,
+        "activation": "square",
+        "bias": false
+      },
+      "action_conditioning": "additive",
+      "projector": "linear",
+      "target_encoder": "ema",
+      "ema_decay": 0.996
+    },
+    "loss": {
+      "prediction": "mse",
+      "sigreg_weight": 0.09,
+      "shape_sigreg": false,
+      "var_weight": 0.0,
+      "tail_weight": 0.01,
+      "latent_scale": 1.0,
+      "sigreg": {
+        "knots": 17,
+        "num_proj": 1024
+      }
+    }
+  },
+  "n_val": 3000,
+  "latent": {
+    "cryptojepa_tiny_pred": {
+      "mse": 0.4433439075946808,
+      "rel_l2": 0.6445800065994263,
+      "cosine": 0.6969034075737,
+      "max_abs": 5.074764251708984
+    },
+    "state_keeping_context_latent": {
+      "mse": 0.5473744869232178,
+      "rel_l2": 0.7274831533432007,
+      "cosine": 0.6341416239738464,
+      "max_abs": 4.851237773895264
+    },
+    "state_keeping_teacher_latent": {
+      "mse": 0.19035221636295319,
+      "rel_l2": 0.3716157078742981,
+      "cosine": 0.8959561586380005,
+      "max_abs": 4.031200408935547
+    },
+    "teacher_lewm_predictor": {
+      "mse": 0.11350347846746445,
+      "rel_l2": 0.2897113561630249,
+      "cosine": 0.9372326135635376,
+      "max_abs": 3.697399139404297
+    },
+    "mean_baseline": {
+      "mse": 0.8618277907371521,
+      "rel_l2": 0.9338992238044739,
+      "cosine": 0.351155549287796,
+      "max_abs": 4.129331111907959
+    }
+  },
+  "state_probe": {
+    "cryptojepa_tiny_pred": {
+      "mse": 12317.845703125,
+      "l2": 277.971923828125
+    },
+    "state_keeping_context_latent": {
+      "mse": 13188.04296875,
+      "l2": 288.240966796875
+    },
+    "state_keeping_teacher_latent": {
+      "mse": 11681.69921875,
+      "l2": 268.9287414550781
+    },
+    "teacher_lewm_predictor": {
+      "mse": 11289.3603515625,
+      "l2": 263.8055725097656
+    },
+    "target_latent_oracle": {
+      "mse": 11033.5078125,
+      "l2": 260.2464599609375
+    },
+    "state_keeping_true_state": {
+      "mse": 20931.21875,
+      "l2": 344.59637451171875
+    }
+  },
+  "best": {
+    "val_mse": 0.4433439075946808,
+    "val_cos": 0.6969034075737,
+    "val_rel_l2": 0.6445800065994263,
+    "epoch": 60,
+    "val_copy_mse": 0.5473744869232178,
+    "val_teacher_mse": 0.11350347846746445
+  }
+}

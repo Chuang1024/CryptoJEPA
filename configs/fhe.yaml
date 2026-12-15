@@ -1,53 +1,67 @@
-# CKKS / FHE configuration (OpenFHE 1.6.1)
+# CKKS / FHE configuration (OpenFHE 1.6.1) — implemented v0.1 settings.
+# See src/fhe/context.py, src/fhe/layout.py and docs/design.md for the source of truth.
 scheme: CKKS
 library: OpenFHE
+python_bindings: "openfhe==1.6.1.0.22.4 (conda env fhe, Python 3.10)"
 security_level: HEStd_128_classic
 ring_dim: 65536
 first_mod_bits: 60
 scaling_mod_bits: 40
 multiplicative_depth: 28
 batch_size: 32768
-scaling_technique: FLEXIBLEAUTO
-bootstrapping: false           # leveled evaluation at depth <= 28
+scaling_technique: FIXEDMANUAL   # explicit rescales; deterministic levels
+bootstrapping: false             # leveled evaluation at depth <= 28
+rotation_indices: 51             # exact union exported by src.fhe.layout.all_rotation_indices()
 
 layout:
   block_size: 256              # CKKS slots per token block
   tokens_per_ciphertext: 128   # 32768 / 256
-  token_dim: 64                # non-zero slots per block = model dim
+  token_dim: 64                # model dim; state duplicated [x,x] in slots [0,128)
+  state_width: 128
   patch_dim: 192               # 8*8*3, placed in slots [0,192) of patch blocks
   encoder_frame_stride: 33     # 17 tokens + 16 zero pad blocks
-  encoder_tokens: 17           # 16 patches + 1 CLS
+  encoder_tokens: 17           # 16 patches + 1 CLS (CLS last for causal readout)
   predictor_stride: 3          # 2 tokens + 1 zero pad block
   predictor_tokens: 2
   max_candidates_packed: 32    # 32 * 3 = 96 blocks <= 128
 
 operators:
-  linear:
-    method: bsgs
+  linear: bsgs                  # cyclic (64->64) and two-sided (patch 192->64, action 10/32->64)
     baby_step: 8
     giant_step: 8
-    rotation_sign: positive    # shares R_{+1,+2,+4,+8,+16,+32} with block-sum
+    rotation_sign: positive     # shares R_{+1..+7, +8..+56} with block-sum
   block_sum:
-    offsets: [1, 2, 4, 8, 16, 32, 64, 128]
+    offsets: [1, 2, 4, 8, 16, 32]
   attention:
-    kernel: quadratic
-    c: 1.0
+    kernel: quadratic           # a_ij = (q_i . k_j / sqrt(64))^2, 1/T normalisation
     causal: true
+    dropout: false
+  activation: square            # x -> x^2
+  norm: poly_rmsnorm            # q(r)=0.618797577-0.028625668 r+0.000450330 r^2, r=mean(x^2)
+    levels_encoder: 4
+    levels_predictor: 5         # + mask before duplicating p (slots [64,128))
   gather:
     method: masked_rotations
-    batch_rescale: true
+    shifts: [4096, 12288]
+  replicate:
+    shifts: [-768, -1536, -3072, -6144, -12288]
 
-# Union of all rotation indices required for one end-to-end inference.
-# feature BSGS: +1..+7 and +8,+16,...,+56
-# block sum:    +1,+2,+4,+8,+16,+32,+64,+128
-# encoder:      +256,+512,...,+4096 (16 causal shifts)
-# gather:       +4096, +12288
-# predictor:    +256 (causal shift for H=2)
-# replication:  -768,-1536,-3072,-6144,-12288
-rotation_indices:
-  feature_bsgs: [1, 2, 3, 4, 5, 6, 7, 8, 16, 24, 32, 40, 48, 56]
-  block_sum: [1, 2, 4, 8, 16, 32, 64, 128]
-  encoder_shifts: [256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2304, 2560, 2816, 3072, 3328, 3584, 3840, 4096]
-  gather: [4096, 12288]
-  predictor_shifts: [256]
-  replicate: [-768, -1536, -3072, -6144, -12288]
+level_budget:
+  patch_embed: 1
+  encoder_block: 7              # attention 4 + MLP 3
+  gather_cls: 1
+  projector: 1
+  encoder_rmsnorm: 4
+  predictor_input: 1
+  predictor_block: 7
+  predictor_rmsnorm: 5
+  output_projection: 1
+  total_predictor: 28           # == multiplicative_depth
+  action_encoder: 3
+
+sizes:
+  eval_keys_bytes: 6052780230      # rotation 5936376569 + mult 116403661
+  public_key_bytes: 30412743
+  secret_key_bytes: 15207406
+  context_bytes: 2005
+  fresh_ciphertext_bytes: 30410000 # ~30.4 MB (x ct reported 30.4 MB; 60.83 MB upload for x+a)

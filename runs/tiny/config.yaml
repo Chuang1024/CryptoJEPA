@@ -1,0 +1,57 @@
+data:
+  action_chunk: 10
+  action_dim: 2
+  dataset: pusht
+  frameskip: 5
+  history_size: 2
+  image_size: 32
+  in_channels: 3
+  num_preds: 1
+  num_train_samples: 20000
+  num_val_samples: 1000
+  patch_size: 8
+  val_fraction: 0.1
+loss:
+  latent_scale: 1.0
+  prediction: mse
+  shape_sigreg: false
+  sigreg:
+    knots: 17
+    num_proj: 1024
+  sigreg_weight: 0.09
+  tail_weight: 0.01
+  var_weight: 0.0
+model:
+  action_conditioning: additive
+  action_encoder:
+    activation: square
+    bias: false
+    hidden_dim: 32
+  activation: square
+  attention: poly_quadratic
+  attn_c: 1.0
+  ema_decay: 0.996
+  encoder_attention: causal
+  encoder_depth: 1
+  heads: 1
+  latent_dim: 64
+  mlp_dim: 64
+  model_dim: 64
+  norm: none
+  predictor_depth: 1
+  projector: linear
+  target_encoder: ema
+name: cryptojepa-tiny
+seed: 3072
+train:
+  batch_size: 256
+  betas:
+  - 0.9
+  - 0.95
+  epochs: 30
+  grad_clip: 1.0
+  lr: 0.001
+  num_workers: 8
+  precision: bf16
+  warmup_steps: 500
+  weight_decay: 0.01

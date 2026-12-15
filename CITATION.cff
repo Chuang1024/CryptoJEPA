@@ -1,16 +1,29 @@
 cff-version: 1.2.0
-message: "If you use CryptoJEPA, please cite the paper (placeholder until release)."
-title: "CryptoJEPA: The First End-to-End Fully Homomorphic Inference System for Joint-Embedding Predictive Architectures"
+message: "If you use CryptoJEPA, please cite the paper and repository below."
+title: "CryptoJEPA: Fully Homomorphic Inference for Joint-Embedding Predictive Architectures"
 type: software
 authors:
   - name: "CryptoJEPA Authors"
+    affiliation: "Independent research"
 version: 0.1.0
 date-released: "2026-12-15"
 license: MIT
 repository-code: "https://github.com/Chuang1024/CryptoJEPA"
+url: "https://github.com/Chuang1024/CryptoJEPA"
 keywords:
   - fully homomorphic encryption
   - CKKS
   - joint-embedding predictive architecture
+  - JEPA
   - world models
   - privacy-preserving inference
+  - OpenFHE
+abstract: >-
+  CryptoJEPA is a first end-to-end fully homomorphic (CKKS) inference system for
+  Joint-Embedding Predictive Architectures: encrypted visual encoding and encrypted
+  action-conditioned latent prediction with a real two-party client/server split.
+  v0.1 includes the FHE-friendly CryptoJEPA-Tiny model, an OpenFHE slot-level CKKS
+  engine with BSGS linear layers, block-sum quadratic attention and polynomial
+  RMSNorm, shared latent-state reuse and multi-action ciphertext packing, and
+  correctness/performance/ablation experiments. A plaintext reproduction of the
+  official LeWorldModel checkpoint is included as reference.

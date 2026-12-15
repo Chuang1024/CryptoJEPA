@@ -89,3 +89,52 @@ are under `results/raw/`; literature queries are in `research/search_log.md`.
   with fewer tokens / different patch size).
 - Whether H=3 can be supported by splitting packed actions over 2 cts; not needed if
   H=2 matches H=3 quality.
+
+---
+
+## FINAL v0.1 entries (2026-12-15 evening; supersedes earlier provisional numbers)
+
+### Model pivot: frozen LeWM teacher instead of EMA/SIGReg target
+- EMA-target + SIGReg, shared-target + SIGReg, and variance/covariance/tail regularised
+  EMA variants were all tried with the FHE-friendly quadratic network. With no
+  normalisation the encoder collapsed (pred-only: z std 0.41, pred MSE 0.007) or
+  exploded when anti-collapse pressure was applied (z max 232 within 6 steps; predictor
+  NaN). Adding a degree-2 polynomial RMSNorm tamed the encoder but left predictor
+  instability; narrow polynomial fits (valid for r<8) caused runaway for outlier tokens.
+  A wide-range fit (q(r)=0.618797577-0.028625668r+0.000450330r^2, sqrt(r)q(r)~1 on
+  [0.1,40], q>0/decreasing up to r~80) plus latent-level norms fixed the scale issue.
+- Final design: **frozen official LeWM encoder as target encoder (offline only)**.
+  32x32 frames upsampled to 224x224 (ImageNet norm), 192-d LeWM latent -> fixed random
+  projection 64-d (seed 2026) -> scalar alpha=0.9912 -> unit-RMS targets. The FHE student
+  (82,368 params) is trained with prediction MSE + 1.0 * alignment MSE. This removes
+  collapse by construction (fixed non-degenerate targets) and keeps the latent space
+  meaningful. LeWM on upsampled 32x32 frames still predicts well (MSE 0.1209, cos 0.9318
+  vs copy 0.2061 / 0.8861), validating targets.
+- Training: lr 1e-4, wd 0.02, batch 256, bf16, grad clip 1.0, warmup 500, cosine.
+  lr>=1.5e-4 or align>=2 diverged; best epoch 60 of 240 (val MSE 0.4433, cos 0.6969;
+  context-copy 0.5474 / 0.6336; teacher predictor 0.1135 / 0.937). Longer training
+  diverges (unbounded quadratic activations) -> limitation; weight normalisation is
+  future work.
+
+### FHE engine final (polynomial RMSNorm, depth 28)
+- Added FHE-friendly polynomial RMSNorm: encoder after projector (4 levels, single-copy
+  state), predictor before out_proj (5 levels: extra mask+rescale removes partial sums in
+  slots [64,128) before duplicating p). Total predictor depth 28 (patch 1 + enc block 7 +
+  gather 1 + proj 1 + norm 4 + pred input 1 + pred block 7 + norm 5 + out 1). Measured
+  levels 14/3/28. Simulator vs PyTorch: max abs 3.05e-7 (single and packed B=5).
+- Real CKKS with trained weights: FHE vs simulator max abs 1.13e-5, rel L2 1.39e-5,
+  cos 1.000000, MSE 2.32e-11 (OMP=16 clean run); default-threading run max abs 1.34e-5,
+  rel L2 1.60e-5. Op counts single: add 1563, add_pt 18, mul_pt 1424, mul_ct 40, square
+  26, rotate 502, rescale 235, level_burn 4; packed B=32 adds only 5 replication
+  rotations (rotate 507).
+- Threading: container cgroup quota is 16 vCPU though nproc=128; default OpenFHE
+  threading oversubscribes. Clean single-candidate run (OMP_NUM_THREADS=16): encoder
+  125.08 s, action 19.59 s, predictor 40.58 s, eval 185.25 s, wall 217.5 s. Default
+  threading: 228.67/36.10/55.52 = 320.30 s (1.63x slower); OMP=8: 196.31 s. (Earlier
+  "135 s" figure was from a different micro-benchmark context and is superseded.)
+- LeWM reproduction re-run with 64-d target space: native-224 pred/target MSE 0.0944,
+  cos 0.9482; copy 0.1657/0.9103; operator profile written (35 modules).
+- Experiments: Exp1 correctness 12 held-out samples (client/server split); Exp2 system
+  performance; Exp3 Naive/Reuse/Packed B sweep (Packed direct B=1..32; Reuse direct B=2,4;
+  Naive direct B=2; larger Naive/Reuse derived from measured components with linearity
+  checks). Exp4 (multi-step) not run; not claimed.

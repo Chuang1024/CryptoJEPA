@@ -13,8 +13,8 @@ data:
   action_dim: 2
   action_chunk: 10          # frameskip * action_dim
   val_fraction: 0.1
-  num_train_samples: 20000
-  num_val_samples: 1000
+  num_train_samples: 30000
+  num_val_samples: 3000
 
 model:
   model_dim: 64
@@ -22,33 +22,37 @@ model:
   mlp_dim: 64               # FHE: cyclic linear layers are 64-wide (see docs/design.md)
   heads: 1
   encoder_depth: 1
-  predictor_depth: 2
-  attention: poly_quadratic  # a_ij = (s_ij + c)^2, c = 1; no softmax / division
-  attn_c: 1.0
+  predictor_depth: 1        # + RMSNorm: depth 27 <= 28 (see docs/design.md)
+  attention: quadratic     # a_ij = (s_ij)^2, s_ij = q_i.k_j/sqrt(d); no softmax / division
   encoder_attention: causal  # CLS token last; patch p attends to patches <= p
   activation: square         # x -> x^2
-  norm: none                 # no LayerNorm in the FHE graph
+  norm: poly_rmsnorm         # degree-2 polynomial RMSNorm, shared by PyTorch & FHE
   action_encoder:
     hidden_dim: 32
     activation: square
     bias: false              # keeps zero-padded action blocks exactly zero
-  action_conditioning: additive  # u_t = W_z z_t + W_a a_emb_t
-  projector: linear          # 64 -> 64
-  target_encoder: ema        # EMA copy, stop-gradient (LeWM-style shared encoder also ablatable)
+  action_conditioning: additive  # u_t = W_z z_t + W_a a_emb_t + b_u
+  projector: linear          # 64 -> 64, followed by poly_rmsnorm
+  target_encoder: frozen_lewm  # official LeWorldModel ViT-tiny (offline only, NOT in FHE graph)
   ema_decay: 0.996
 
 loss:
   prediction: mse
-  sigreg_weight: 0.09
+  align_weight: 1.0          # MSE(context latent, frozen target latent)
+  # The frozen LeWM target latents (unit RMS, non-degenerate) anchor the latent
+  # space and prevent representation collapse; the predictor is trained with a
+  # latent prediction loss.  No SIGReg / EMA target is needed (they are ablated
+  # against in research/model_analysis.md).
+  sigreg_weight: 0.0
   sigreg:
     knots: 17
     num_proj: 1024
 
 train:
-  epochs: 30
+  epochs: 240
   batch_size: 256
-  lr: 0.001
-  weight_decay: 0.01
+  lr: 0.0001
+  weight_decay: 0.02
   betas: [0.9, 0.95]
   warmup_steps: 500
   grad_clip: 1.0

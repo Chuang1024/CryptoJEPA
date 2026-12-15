@@ -1,0 +1,13 @@
+item,bytes,MB_or_GB,note
+key pair generation,,,0.16 s
+eval mult key generation,,,0.28 s
+eval rotation key generation (51 keys),,,2.66 s
+key generation total (client),,,3.10 s
+key serialisation (client),,,13.74 s
+server bundle export + total wall,,,"20.19 s (incl. generation, serialisation, bundle copy)"
+secret key,15207406,15.21,"MB; client only, never uploaded"
+public key,30412743,30.41,MB; server bundle
+eval mult key,116403661,116.4,MB; server bundle
+eval rotation key,5936376569,5936.38,MB; 51 rotation indices
+eval keys total,6052780230,6.053,GB; server bundle
+context,2005,2.0,KB

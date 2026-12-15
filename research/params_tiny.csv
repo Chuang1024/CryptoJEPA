@@ -1,0 +1,11 @@
+group,params,fraction
+action_encoder,2368,0.0287
+encoder.block.attn,16640,0.202
+encoder.block.mlp,8320,0.101
+encoder.patch_embed,12352,0.15
+encoder.pos_cls,1152,0.014
+encoder.projector,4160,0.0505
+predictor.block.attn,16640,0.202
+predictor.block.mlp,8320,0.101
+predictor.proj,12416,0.1507
+TOTAL (teacher excluded),82368,1.0

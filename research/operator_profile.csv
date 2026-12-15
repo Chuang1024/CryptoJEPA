@@ -1,0 +1,10 @@
+model,case,layout,add,add_pt,mul_pt,mul_ct,square,rotate,rescale,level_burn,level_end,note
+CryptoJEPA-Tiny,encoder_single,single,894,9,769,35,20,320,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,encoder_replicated,packed,899,9,769,35,20,325,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,action_encoder,single,135,0,136,0,1,43,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,predictor_single,single,534,9,515,5,5,139,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,predictor_packed_B32,packed,534,9,515,5,5,139,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,end_to_end_single,single,1563,18,1420,40,26,502,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,end_to_end_packed_B32,packed,1568,18,1420,40,26,507,0,0,0,slot simulator (numpy); FHE levels in docs/design.md
+CryptoJEPA-Tiny,scenario_naive_B32,B x single,50016,576,45440,1280,832,16064,0,0,0,32 x end_to_end_single (derived from measured components)
+CryptoJEPA-Tiny,scenario_reuse_B32,"1 encoder + 32 x (action,predictor)",22302,297,21601,195,212,6144,0,0,0,encoder once + 32 x (action_encoder + predictor) (derived)

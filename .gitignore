@@ -15,7 +15,9 @@ server.env
 !configs/server.example.env
 
 # Data, checkpoints, FHE key material and ciphertexts
-data/
+data/*
+!data/pusht_stats.json
+!data/collect.log
 datasets/
 checkpoints/
 *.h5
@@ -39,7 +41,9 @@ results/raw/*.bin
 results/raw/*.npz
 results/figures/*.pdf.tmp
 wandb/
-runs/
+runs/*
+!runs/tiny/
+!runs/tiny/**
 tb_logs/
 
 # Editors / OS
@@ -47,3 +51,9 @@ tb_logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# v0.1 release exceptions: keep the small final-model artefacts and data provenance
+!runs/tiny/
+!runs/tiny/**
+!data/pusht_stats.json
+!data/collect.log
