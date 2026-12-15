@@ -10,6 +10,7 @@ PyYAML>=6.0
 psutil>=5.9
 tqdm>=4.66
 
-# FHE runtime (Python 3.10 env; `pip install openfhe==1.6.1.0.22.4` on Ubuntu 22.04)
+# FHE runtime: create a SEPARATE Python 3.10 env (the Ubuntu 22.04 wheel is cp310-only):
+#   conda create -n fhe python=3.10 -y && conda activate fhe
+#   pip install openfhe==1.6.1.0.22.4 numpy psutil
 # openfhe==1.6.1.0.22.4
-openfhe==1.6.1.0.22.4

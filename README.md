@@ -1,6 +1,12 @@
 # CryptoJEPA
 
-**Fully homomorphic (CKKS) inference for Joint-Embedding Predictive Architectures (JEPAs).**
+**The First End-to-End Fully Homomorphic Inference System for Joint-Embedding Predictive Architectures** *(to the best of our knowledge)*
+
+CryptoJEPA enables privacy-preserving JEPA inference directly over encrypted visual
+observations and actions. Unlike conventional private-inference systems designed for
+classification or autoregressive language generation, CryptoJEPA supports encrypted
+latent-state prediction without exposing private inputs or intermediate representations to
+the computation server.
 
 CryptoJEPA is, to the best of our knowledge after a systematic novelty audit (49 verified
 references; see [`research/novelty_audit.md`](research/novelty_audit.md)), the **first
@@ -132,6 +138,40 @@ docs/design.md      implemented system design + measured numbers
 runs/tiny/          final model artifacts (best.pt 342 KB, fhe_weights.npz, metrics, probe,
                     fhe_eval_samples.npz, fhe_ablation.npz)
 ```
+
+## Quick start / installation
+
+**Requirements.** Linux x86-64 with ~64 GB RAM and ~20 GB free disk for keys/ciphertexts
+(16 vCPU or more recommended); Python 3.10 for OpenFHE bindings; Python 3.12 + PyTorch 2.8
+for the plaintext models (a GPU is only needed for training / LeWM evaluation). The FHE
+runtime is CPU-only.
+
+```bash
+# 1) plaintext environment (models, data scripts, LeWM reproduction)
+conda create -n cjepa python=3.12 -y && conda activate cjepa
+pip install -r requirements.txt          # torch, numpy, PyYAML, einops, stable-worldmodel extras
+# 2) FHE environment (OpenFHE 1.6.1 Python bindings, Python 3.10)
+conda create -n fhe python=3.10 -y && conda activate fhe
+pip install openfhe==1.6.1.0.22.4 numpy
+# 3) verify the slot-level graph against PyTorch (no OpenFHE needed)
+python tests/unit/test_sim_graph.py       # prints OK
+```
+
+A full end-to-end encrypted run needs the key material and experiment inputs (see
+§Reproducing): `client.py keygen` → `run_suite.py` (or `benchmarks/fhe_smoke.py` for a
+single sample). `configs/server.example.env` lists the server paths; no credentials or
+secret keys are included in the repository.
+
+## Roadmap
+
+- **v0.1.0 (this release):** first end-to-end FHE JEPA inference; CryptoJEPA-Tiny; CKKS
+  engine (depth 28); Naive/Reuse/Packed; Exp1–3; paper & artifacts.
+- **v0.2:** weight normalisation / bounded activations for stable long training and deeper
+  students; 2-block encoder within the depth budget; stronger latent-prediction quality.
+- **v0.3:** encrypted multi-step rollout / planning (bootstrapping or client-mediated
+  composition), multi-context batching and $B>32$ packing; timing/size leakage mitigation.
+- **v0.4:** GPU CKKS (e.g. FIDESlib-style backends), LeWM-scale encrypted inference,
+  malicious-server security / verifiable inference, larger PushT/V-JEPA-style evaluations.
 
 ## Reproducing (compute host)
 
