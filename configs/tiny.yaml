@@ -19,7 +19,7 @@ data:
 model:
   model_dim: 64
   latent_dim: 64
-  mlp_dim: 128
+  mlp_dim: 64               # FHE: cyclic linear layers are 64-wide (see docs/design.md)
   heads: 1
   encoder_depth: 1
   predictor_depth: 2

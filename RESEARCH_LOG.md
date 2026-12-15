@@ -42,6 +42,45 @@ are under `results/raw/`; literature queries are in `research/search_log.md`.
 - FLEXIBLEAUTO auto-rescales lazily; explicit `Rescale` is a no-op; scale-1 masks
   are not usable; zero-padded layouts avoid attention masks.
 
+### Novelty audit (independent subagent, 2026-12-15)
+- Verdict: **no direct prior work found** implementing end-to-end FHE inference for
+  a JEPA. Confidence high for indexed literature through 2026-12-15; moderate for
+  absolute "first ever" because Google Scholar/Semantic Scholar/DBLP/Crossref batch
+  were unavailable and concurrent work may be unindexed. Re-run before release.
+- Closest: Lensemble (federated action-conditioned JEPA training; no FHE, live
+  secure aggregation not claimed), BYOL privacy (FL+DP+PySEAL-simulated HE
+  gradients; not JEPA, no encrypted inference), Poly-GRACE (HE-compatible SSL, no
+  encrypted execution), EMF (JPEG-domain encrypted SSL), genomic FHE autoencoder,
+  HE CXR / federated ViT+HE (encoder plaintext), HE-RNN MPC/FHE RL (low-dim
+  control), NEXUS/PowerFormer/THE-X/Iron/BOLT/CipherFormer (generic FHE
+  transformers), Nsoh (JEPA + ZKP authorization), 7steps-app (AES-GCM weights at
+  rest + local plaintext WASM H-JEPA).
+- 49 verified references (`research/references.bib`, `refs_verified.csv`), 324 raw
+  queries (`search_log.jsonl`), full audit in `research/novelty_audit.md`.
+- Metadata corrections: V-JEPA = arXiv:2404.08471; I-JEPA = CVPR 2023; LeWM =
+  NeurIPS 2026; VL-JEPA = ICLR 2026; NEXUS = NDSS 2025 (ePrint 2024/136).
+
+### FHE implementation notes (v2, FIXEDMANUAL)
+- FLEXIBLEAUTO's lazy auto-rescale caused repeated internal rescales and
+  cross-level auto-leveling; full inference measured 392 s (single). Switched to
+  FIXEDMANUAL with explicit batched rescales: normal ciphertexts everywhere,
+  rotations only on rescale-normalised ciphertexts (rotating an unrescaled ct in
+  FIXEDMANUAL is incorrect).
+- v2 layout: duplicated state [x,x] (enables cyclic BSGS with positive rotations
+  +1..+7, +8..+56 shared with block-sum); 6-offset block-sum (window 64) on
+  duplicated Q/K; two-sided BSGS for 192-d patch chunks and action encoder;
+  mask-free causal padding; gather = 2 masked rotations + 1 rescale; replicate =
+  5-step tree; action conditioning additive (W_z z + W_a a); no LayerNorm/softmax.
+- Depth plan: encoder 10 (patch 1 + block 7 + gather 1 + proj 1), action 3,
+  predictor 16 -> max level 26 <= depth 28. Measured levels 10/3/26.
+- FHE vs simulator (random weights): max abs 4.4e-6, rel L2 5.8e-5, cos 1.000000.
+- Idle-host latency: enc 84.5 s, action 11.3 s, pred 39.2 s, total 135 s;
+  577 rotations, 1741 ct-pt, 42 ct-ct, 25 squares, 274 rescales; key set 51
+  indices -> eval key 6.05 GB; fresh ct 30.4 MB; upload 60.8 MB (x + a),
+  download 3.1 MB (single). Host timings vary (one run 339 s under load).
+- Open questions: trained-model accuracy under CKKS; B=32 packing latency;
+  Reuse/Naive baselines; LeWM plaintext reproduction metrics.
+
 ### Open questions
 - Does the 1-layer causal encoder + 2-layer predictor reach useful prediction
   quality on PushT (vs state-keeping)? Compare 1+2, 2+1, 2+2 (plaintext) and EMA
