@@ -83,8 +83,8 @@ training. The canonical objective is a latent-space prediction loss,
 \begin{equation}
 \label{eq:jepa-loss}
 \mathcal{L}_{\mathrm{pred}}(\theta,\phi,\psi)
-= \E_{x,a}\Big[\big\lVert P_\psi\big(E_\theta(x_{0:H-1}), A_\phi(a_{0:H-1})\big)
-  - \operatorname{sg}\big(E_{\mathrm{tgt}}(x_{1:H})\big)\big\rVert_2^2\Big],
+= \E_{x,a}\Big[\norm{P_\psi\big(E_\theta(x_{0:H-1}), A_\phi(a_{0:H-1})\big)
+  - \operatorname{sg}\big(E_{\mathrm{tgt}}(x_{1:H})\big)}_2^2\Big],
 \end{equation}
 with stop-gradient $\operatorname{sg}$. Without a target mechanism this loss has a trivial
 collapsed solution (constant latents). JEPAs prevent collapse with an EMA target encoder

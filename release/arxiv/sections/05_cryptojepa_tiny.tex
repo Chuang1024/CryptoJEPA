@@ -158,8 +158,8 @@ dependence on the offline teacher (Section~\ref{sec:limitations}).
 \label{sec:tiny-train}
 With $z=z_{0:1}$ the context latents and $\hat{z}=\hat{z}_{0:1}$ the predictor outputs,
 \begin{equation}
-\mathcal{L} = \frac{1}{2}\sum_{t=0}^{1}\big\lVert \hat{z}_t - z^{\mathrm{tgt}}_{t+1}\big\rVert_2^2
-+ \lambda\,\frac{1}{2}\sum_{t=0}^{1}\big\lVert z_t - z^{\mathrm{tgt}}_{t}\big\rVert_2^2,
+\mathcal{L} = \frac{1}{2}\sum_{t=0}^{1}\norm{\hat{z}_t - z^{\mathrm{tgt}}_{t+1}}_2^2
++ \lambda\,\frac{1}{2}\sum_{t=0}^{1}\norm{z_t - z^{\mathrm{tgt}}_{t}}_2^2,
 \qquad \lambda=1.0.
 \label{eq:tiny-loss}
 \end{equation}
