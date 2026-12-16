@@ -5,7 +5,7 @@
 \label{sec:fhe-params}
 We implement the encrypted graph in OpenFHE~1.6.1~\cite{albadawi2022openfhe} with
 CKKS~\cite{cheon2017ckks} in \texttt{FIXEDMANUAL} scaling mode. Table~\ref{tab:ckks}
-summarises the parameters and measured material. The ring dimension is $N=65{,}536$
+summarizes the parameters and measured material. The ring dimension is $N=65{,}536$
 (32{,}768 slots), the first modulus is 60 bits, the scaling modulus is 40 bits, and the
 multiplicative depth is 28 at \texttt{HEStd\_128\_classic} (128-bit classical security); no
 bootstrapping is used. There are 51 rotation indices: 18 positive
@@ -16,7 +16,7 @@ and block sums, the negative set serves two-sided passes, and the remaining indi
 causal, gather, chunk and replicate shifts. Packing adds no new key.
 
 \texttt{FIXEDMANUAL} makes the level plan deterministic: operators batch independent
-products and call \texttt{Rescale} explicitly, rotations are applied only to normalised
+products and call \texttt{Rescale} explicitly, rotations are applied only to normalized
 ciphertexts, and every tensor's level is known a priori. The modulus chain has 29 RNS limbs
 (first modulus plus 28 scaling primes), which explains the ciphertext sizes: a fresh
 ciphertext carries $\approx29\times2\times65{,}536\times8$ bytes $\approx30.4$~MB, while
@@ -31,14 +31,15 @@ client-side (Section~\ref{sec:threat}).
 \centering
 \caption{CKKS parameters and measured material (OpenFHE 1.6.1; tuned clean single-candidate
 run, \texttt{OMP\_NUM\_THREADS=8}, \texttt{results/raw/fhe\_smoke\_clean\_omp8.json}).
-Key generation and key serialisation are one-time client costs measured in setup runs
+Key generation and key serialization are one-time client costs measured in setup runs
 (keys were reused for the tuned evaluation). ``Output ct'' is the level-28 prediction
 ciphertext.}
 \label{tab:ckks}
 \small
-\begin{minipage}[t]{0.48\textwidth}
+\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.49\textwidth}
 \centering
-\begin{tabular}{@{}l@{\hspace{5pt}}l@{}}
+\begin{tabular}{@{}l@{\hspace{2pt}}l@{}}
 \toprule
 Parameter & Value \\
 \midrule
@@ -56,7 +57,7 @@ Measured levels (enc/act/pred) & 14 / 3 / 28 \\
 \bottomrule
 \end{tabular}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.48\textwidth}
+\begin{minipage}[t]{0.49\textwidth}
 \centering
 \begin{tabular}{@{}l@{\hspace{4pt}}r@{}}
 \toprule
@@ -69,10 +70,10 @@ Public / secret key & 30.41 / 15.21 MB \\
 Context & $\approx$2 KB \\
 Fresh ciphertext & 30.4 MB \\
 Output ciphertext (level 28) & 1.05 MB \\
-Key generation & $\approx$3 s \\
-Key serialisation & 16.52 s \\
-Evaluation-key load & 12.4 s \\
-Server setup (load + graph) & 32.1 s \\
+Key generation & 3.10 s \\
+Key serialization & 13.74 s \\
+Evaluation-key load & 12.41 s \\
+Server setup (load + graph) & 32.06 s \\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -81,7 +82,7 @@ Server setup (load + graph) & 32.1 s \\
 \subsection{Slot layout and mask-free causal addressing}
 \label{sec:fhe-layout}
 One ciphertext holds $M=32{,}768$ slots as 128 blocks of $L=256$ slots
-(Fig.~\ref{fig:layout}). A 64-dimensional token state $x$ is stored \emph{duplicated} as
+(Figure~\ref{fig:layout}). A 64-dimensional token state $x$ is stored \emph{duplicated} as
 $[x,x]$ in slots $[0,128)$ of its 256-slot block; slots $[128,256)$ are zero. A patch is
 stored as 192 values in slots $[0,192)$ before patch embedding. Duplication makes the
 cyclic linear operator exact (Section~\ref{sec:fhe-cyclic}) and lets the same layout serve
@@ -95,7 +96,7 @@ token at block $p$ that shifts past block 0 wraps to unused zero blocks (112--12
 a frame-1 token at block $33+p$ reads only frame-1 tokens or the 16 zero pad blocks
 (17--32). CLS is last and attends to all patches and itself. The CLS states at blocks 16
 and 49 are gathered to blocks 0 and 1 by rotations $+16L$ and $+48L$ with plaintext 0/1
-masks, then projected and normalised.
+masks, then projected and normalized.
 
 \paragraph{Predictor and packing.}
 Candidate $b\in\{0,\dots,31\}$ has predictor tokens at blocks $3b$ and $3b+1$ and a zero
@@ -211,25 +212,25 @@ offsets $1,2,4,8,16,32$, $S(x)=x+R_1x+R_2x+R_4x+R_8x+R_{16}x+R_{32}x$, compute
 $\sum_{j=0}^{63}q_i[j]k_j[j]$ on slots $[0,64)$ of every block: for $i\in[0,64)$ the window
 $[i,i+63]$ covers one full copy of the duplicated array. Slots $[64,128)$ contain partial
 sums (``junk''), but $V$ has support only on $[0,64)$, so junk is multiplied by zero in
-the $AV$ product. With $s_{ij}=q_i^\top k_j/\sqrt d$ ($1/\sqrt d$ folded into $W_q$),
+the $AV$ product. With $s_{ij}=q_i^\top k_j/\sqrt{d}$ ($1/\sqrt{d}$ folded into $W_q$),
 \begin{equation}
 a_{ij}=s_{ij}^2\ (j\le i),\qquad y_i=\frac{1}{T}\sum_{j\le i}a_{ij}v_j,
 \label{eq:quadattn}
 \end{equation}
 where $T=17$ in the encoder and $T=2$ in the predictor, and $1/T$ and $W_o$ are folded into
-the value projection at export ($W_v'=W_oW_v/T$, $b_v'=W_ob_v/T$); $b_o$ is added after the
+the value projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$); $b_o$ is added after the
 sum. There is no softmax, no exponentiation and no data-dependent division. For each causal
 shift $\Delta\in\{0,\dots,16\}$ (encoder) or $\{0,1\}$ (predictor), the server computes
-$P=\mathrm{rescale}(Q\odot R_{-\Delta L}K)$ (1 level), $S=\text{block\_sum}(P)$,
-$A=\mathrm{rescale}(S^2)$ (1 level), and $T_\Delta=A\odot R_{-\Delta L}V$ (pending),
-accumulates over shifts, rescales once (1 level), adds $b_o$ and duplicates. $V$ is burned
+$P=\mathrm{rescale}(Q\odot R_{-\Delta L}K)$ (1 level), $S=\operatorname{block\_sum}(P)$,
+$A=\mathrm{rescale}(S^2)$ (1 level), and $T_\Delta=A\odot R_{-\Delta L}V$; it accumulates
+$T_\Delta$ over shifts, rescales once (1 level), adds $b_o$ and duplicates. $V$ is burned
 to the level of $A$ before the product (2 burns per attention block; 4 total). Attention
 depth is QKV 1 + QK 1 + square 1 + AV 1 = 4 levels. Since $a_{ij}\ge0$ and $a_{ij}=0$ when
 $s_{ij}=0$, zero padding contributes nothing.
 
 \paragraph{Polynomial RMSNorm and the mask trick.}
 \label{sec:fhe-rmsnorm}
-For a token $x$ with $r=\frac1{64}\sum_jx_j^2$ and $S=\sum_jx_j^2=64r$, the normaliser is
+For a token $x$ with $r=\frac1{64}\sum_jx_j^2$ and $S=\sum_jx_j^2=64r$, the normalizer is
 $z=x\,q(r)$ with $q(r)=c_0+c_1r+c_2r^2$. FHE evaluates
 $p(S)=c_0+(c_1/64)S+(c_2/4096)S^2$, so divisions are folded into plaintext coefficients.
 Both encoder read-out and predictor use the same coefficients as PyTorch.
@@ -248,7 +249,7 @@ Both encoder read-out and predictor use the same coefficients as PyTorch.
 \paragraph{Gather, action encoder, predictor input and output.}
 The CLS gather moves blocks 16 and 49 to blocks 0 and 1 via $R_{+16L}$ and $R_{+48L}$,
 plaintext 0/1 masks and one rescale (1 level). The action encoder runs in parallel and
-costs 3 levels. The predictor input computes $u_t=W_zz_t+W_aa^{\text{emb}}_t+b_u$ with two
+costs 3 levels. The predictor input computes $u_t=W_z z_t+W_a a^{\mathrm{emb}}_t+b_u$ with two
 cyclic linear layers, one add and a plaintext bias pattern (1 level), then duplicates; the
 action embedding is aligned with the context latents in this step. One predictor block
 costs 7 levels (4 attention + 3 MLP), the duplicated RMSNorm 5 and the output projection 1.
@@ -262,7 +263,7 @@ predictor adds $1+7+5+1=14$, ending at 28. The action encoder is parallel and en
 3. Measured levels are exactly encoder 14, action 3 and predictor 28. Four level burns (two
 per attention block) align $V$ with the squared scores; they are off the main path. Because
 the graph consumes the full chain there is no level slack: any added block, second
-predictor step or larger normaliser requires a new parameter choice (if still within the
+predictor step or larger normalizer requires a new parameter choice (if still within the
 128-bit security bound), bootstrapping or a redesigned graph. This is the central
 scalability ceiling of the current engine.
 
@@ -283,7 +284,7 @@ CLS gather (2 masked rotations + sum + rescale) & 1 & 9 \\
 Encoder projector (cyclic linear) & 1 & 10 \\
 Encoder polynomial RMSNorm (non-duplicated) & 4 & \textbf{14} (measured) \\
 Action encoder ($10\to32\to64$, square; parallel) & 3 & 3 (measured) \\
-Predictor input $W_zz+W_aa^{\text{emb}}+b_u$ & 1 & 15 \\
+Predictor input $W_z z+W_a a^{\mathrm{emb}}+b_u$ & 1 & 15 \\
 Predictor block: attention 4 + square MLP 3 & 7 & 22 \\
 Predictor polynomial RMSNorm (duplicated, mask) & 5 & 27 \\
 Output projection & 1 & \textbf{28} (measured) \\
@@ -309,15 +310,15 @@ operation cost apart from replication.
 \begin{table}[htbp]
 \centering
 \caption{Operation counts for one forward pass. Simulator rows are deterministic counts
-from \texttt{research/operator\_profile.csv}; the FHE row is the measured single-candidate
-run. Rescales appear only in FHE. The packed $B=32$ row is a simulated packed graph;
-measured packed counts are recorded in Experiment~3.}
+from \texttt{research/\allowbreak operator\_profile.csv}; the FHE row is measured on the
+single-candidate run. Rescales occur only in FHE. The packed $B=32$ row is a simulated
+packed graph; measured packed counts are in Experiment~3.}
 \label{tab:ops}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Case & add & add\_pt & mul\_pt & mul\_ct & square & rotate & rescale & burn \\
+Case & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & rescale & burn \\
 \midrule
 Encoder, single (sim) & 894 & 9 & 769 & 35 & 20 & 320 & 0 & 0 \\
 Action encoder (sim) & 135 & 0 & 136 & 0 & 1 & 43 & 0 & 0 \\
@@ -357,17 +358,17 @@ The protocol runs as two OS processes: a client owning $sk$, and a server receiv
 public bundle (context, public key, evaluation keys) and the public weights. They
 communicate over loopback TCP using length-prefixed messages: a 4-byte header length, a
 JSON header (recipe, $B$, blob count and byte lengths) and concatenated binary ciphertexts.
-The server deserialises inputs, evaluates the graph, serialises output ciphertext(s) and
+The server deserializes inputs, evaluates the graph, serializes output ciphertext(s) and
 returns them; it never loads a secret key and never calls decrypt
 (Section~\ref{sec:security}). A single-candidate request uploads two fresh ciphertexts
 (60.83~MB) and downloads one output ciphertext (1.05~MB). Table~\ref{tab:split} lists
 setup, client and communication costs. Key generation (3.10~s of compute: key pair 0.16~s,
-evaluation-mult key 0.28~s, 51 rotation keys 2.66~s), the 13.7~s serialisation of client
-material (16.5~s in the earlier keygen run) and the 12.4~s evaluation-key load are one-time
-setup costs; the per-request client cost is encryption of $x$ (0.15~s) and $a$ (0.14~s), upload,
-decryption ($\approx$0.01~s) and download. (The default-threading clean run recorded
-0.220~s / 0.376~s for encryption and 0.0058~s for decryption.) On the server, graph
-construction is also one-time: the JSON's 32.1~s graph-build field includes the
+evaluation-mult key 0.28~s, 51 rotation keys 2.66~s), the 13.74~s serialization of client
+material (16.5~s in the earlier keygen run) and the 12.41~s evaluation-key load are one-time
+setup costs; the per-request client cost is encryption of $x$ (0.147~s) and $a$ (0.141~s), upload,
+decryption (0.006~s) and download. (The default-threading clean run recorded
+0.220~s / 0.376~s for encryption and 5.8~ms for decryption.) On the server, graph
+construction is also one-time: the JSON's 32.06~s graph-build field includes the
 evaluation-key load, so pure construction is about 20~s (derived); the default-threading
 clean run recorded 41.1~s for the same field and an earlier contention run 54.1~s. The
 tuned clean single-candidate evaluation is 134.93~s (encoder), 20.49~s (action encoder)
@@ -382,25 +383,25 @@ reference; Experiment~2 adds memory, key-generation and repeated-run measurement
 \caption{Client/server split: one-time setup, per-request client cost, communication and
 the tuned clean single-candidate server evaluation (\texttt{OMP\_NUM\_THREADS=8},
 \texttt{results/raw/fhe\_smoke\_clean\_omp8.json}); the default-threading clean run is noted
-in the text. Key generation and serialisation are one-time setup measurements; peak memory
+in the text. Key generation and serialization are one-time setup measurements; peak memory
 and the full Experiment~2 suite are reported in Section~\ref{sec:exp2}.}
 \label{tab:split}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 Quantity & Measured & Note \\
 \midrule
-Key generation (client, one-time) & 3.10 s & keypair 0.16 + mult 0.28 + 51 rot.\ keys 2.66 s \\
-Key serialisation (client, one-time) & 13.7 s & context + pk + sk + eval keys (16.5 s in earlier run) \\
-Evaluation-key load (server, one-time) & 12.4 s & tuned clean run; 12.1 s default-threading run \\
-Server setup incl.\ graph build & 32.1 s & JSON field includes key load; pure graph $\approx$20 s (derived) \\
-Encrypt $x$ / $a$ (client) & 0.15 s / 0.14 s & fresh ciphertexts, 30.4 MB each \\
+Key generation (client) & 3.10 s & keypair 0.16 + mult 0.28 + 51 rot.\ keys 2.66 s \\
+Key serialization (client) & 13.74 s & context + pk + sk + eval keys (16.5 s in earlier run) \\
+Evaluation-key load (server) & 12.41 s & tuned clean run; 12.1 s default-threading run \\
+Server setup incl.\ graph & 32.06 s & JSON field includes key load; pure graph $\approx$20 s (derived) \\
+Encrypt $x$ / $a$ (client) & 0.147 s / 0.141 s & fresh ciphertexts, 30.4 MB each \\
 Upload & 60.83 MB & one $x$ ct + one $a$ ct (single candidate) \\
 Server evaluation & 196.31 s & encoder 134.93, action 20.49, predictor 40.89 s \\
 Download & 1.05 MB & one output ct at level 28 \\
-Decrypt (client) & $\approx$0.01 s & plus output deserialisation \\
-Wall time (tuned clean, incl.\ setup) & 229.3 s & \texttt{OMP\_NUM\_THREADS=8}; default threading 362.82 s \\
+Decrypt (client) & 0.006 s & plus output deserialization \\
+Wall time (incl.\ setup) & 229.3 s & \texttt{OMP\_NUM\_THREADS=8}; default threading 362.82 s \\
 \bottomrule
 \end{tabularx}
 \end{table}

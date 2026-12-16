@@ -16,12 +16,12 @@ weights are public. The protocol has two phases:
   copied into the server bundle. $S$ loads the public bundle and builds the plaintext graph
   constants (BSGS diagonals, bias patterns, gather masks, positional/CLS embeddings).
   \item \textbf{Inference (one request/response).} $C$ applies only local preprocessing:
-  resize $224\to32$, per-channel standardisation with dataset statistics, patchification
+  resize $224\to32$, per-channel standardization with dataset statistics, patchification
   ($16\times8\times8\times3$), slot packing and CKKS encryption of $x$ and $a$. It sends
-  serialized ciphertexts and a small request header to $S$. $S$ deserialises the inputs,
+  serialized ciphertexts and a small request header to $S$. $S$ deserializes the inputs,
   evaluates the context encoder, action encoder and packed predictor on ciphertexts,
-  serialises the output ciphertext(s) and returns them. $C$ decrypts and extracts the
-  predicted latent $\hat z\in\R^{64}$ (one per candidate action). There is no per-layer
+  serializes the output ciphertext(s) and returns them. $C$ decrypts and extracts the
+  predicted latent $\hat{z}\in\R^{64}$ (one per candidate action). There is no per-layer
   interaction, no decryption on the server and no plaintext model evaluation on the client.
 \end{enumerate}
 In our implementation the two parties are two OS processes over loopback TCP, exchanging
@@ -29,7 +29,7 @@ length-prefixed JSON headers and serialized ciphertext blobs
 (Section~\ref{sec:fhe-split}); this exercises a real key split, serialization, process
 isolation and the message flow, but it is not a remote deployment and includes no
 transport-layer security. The client never runs patch embedding, the encoder, the action
-encoder or the predictor; it only rearranges, normalises, encodes and decodes slots.
+encoder or the predictor; it only rearranges, normalizes, encodes and decodes slots.
 
 \subsection{Adversary model and trust assumptions}
 \label{sec:threat-adversary}
@@ -51,7 +51,7 @@ ciphertexts, or a network adversary in the loopback prototype.
 \label{sec:threat-goals}
 Our goals are: \textbf{(G1) input privacy}: the server learns no information about $x$ or
 $a$ beyond the declared leakage; \textbf{(G2) latent and output privacy}: the server does
-not learn intermediate latents, action embeddings or the predicted latent $\hat z$; only
+not learn intermediate latents, action embeddings or the predicted latent $\hat{z}$; only
 the client decrypts; \textbf{(G3) no plaintext shortcut}: every model computation in the
 encrypted graph (patch embedding, encoder block, gather, projector, RMSNorm, action
 encoder, predictor, output projection) runs on ciphertexts, and the server never receives
@@ -71,13 +71,13 @@ counts (fresh ciphertext 30.4~MB, returned ciphertext $\approx$1.05~MB), the rec
 number of candidates $B$ (which it needs to run the packed circuit), and total and
 per-stage timings. In the prototype the request header additionally carries a job/sample
 identifier and dataset tag used for logging; these are not needed for the computation and
-should be removed or randomised in a deployment. The algorithmic access pattern is fixed
+should be removed or randomized in a deployment. The algorithmic access pattern is fixed
 by the layout and recipe, independent of plaintext values: padding blocks are zero, there
 is no data-dependent branching, and all rotations and masks are chosen by the circuit. In
 the packed recipe the circuit is fixed at $B_{\max}=32$ and always evaluates 96 active
 token blocks regardless of the requested $B\le32$; the current header still carries $B$,
 but runtime is independent of $B\le32$ (Section~\ref{sec:packing}). Implementation-level
-timing and cache behaviour have not been audited for constant-timeness, and OpenFHE is not
+timing and cache behavior have not been audited for constant-timeness, and OpenFHE is not
 designed as a constant-time library; this is a residual risk. The client's preprocessing
 is performed before encryption on client-controlled data; if the client device is
 compromised, the inputs leak regardless of FHE.

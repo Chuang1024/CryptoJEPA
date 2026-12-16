@@ -4,7 +4,7 @@
 **Date:** 2026-12-15
 **Tag:** `v0.1.0`
 **Repository:** https://github.com/Chuang1024/CryptoJEPA
-**Paper:** `../paper` (Overleaf) / `release/arxiv/` (arXiv source)
+**Paper:** `../paper` (Overleaf) / `release/arxiv/` (arXiv source) — 36 pp after the 2026-12-16 pass
 
 ## What this release is
 
@@ -104,10 +104,33 @@ See README §Reproducing. Raw logs: `results/raw/`; generated tables:
 - [x] Real CKKS only in formal experiments (simulator labelled as reference).
 - [x] Client/server process split, serialization, no sk on server.
 - [x] Final novelty audit updated; no direct prior FHE-JEPA work found.
-- [x] Paper placeholders resolved (no `PENDING` markers in final 35-page PDF); pushed to
+- [x] Paper placeholders resolved (no `PENDING` markers in final 36-page PDF); pushed to
       Overleaf (commit `f9a6de7`); arXiv source + PDF in `release/arxiv/` and
       `release/cryptojepa-v0.1.0-arxiv.zip`.
 - [x] README, CHANGELOG, CITATION, LICENSE, release notes, checklist, arXiv package.
 - [x] GitHub `main` updated and tag `v0.1.0` pushed. (`gh` CLI is not installed on the
       authoring host; the GitHub Release page can be created from the tag using
       `release/v0.1.0/RELEASE_NOTES.md` as the body.)
+
+## Post-release update (2026-12-16)
+
+A formatting/consistency pass and an independent reference-authenticity audit were
+completed after the v0.1.0 tag. **No technical content, experiment numbers, conclusions,
+figure graphics or citation numbering changed.**
+
+- 49/49 references re-verified (arXiv API, Crossref, PMLR, IACR ePrint, NeurIPS/ICLR
+  pages, GitHub/HF): 49 real, 0 fabricated, 0 deletions recommended. All editorial
+  `note` fields were removed from the bibliography; metadata fixes: MPCViT year/author,
+  BOLT author, CryptoNets author order (PMLR; [16] unchanged), VL-JEPA diacritic. Flags
+  for the author: Riad first-name convention, VL-JEPA camera-ready author list, LeWM
+  OpenReview ID, WiFi-JEPA LNCS claim, YXlh PDF caveat. Details:
+  `research/reference_audit.md`.
+- Paper rebuilt at 36 pp (was 35): 1 in margins, running header/page numbers, American
+  English, rebuilt/cleaned tables, unified math delimiters, reproducibility appendix
+  updated to the commands actually run (`exp3_jobs.json`, `scripts/make_tables.py`).
+  Change list: `research/formatting_changes.md`.
+- Figures 1–2 were reviewed but **not modified** (`research/figure_review.md` +
+  rendered page images); the author will apply the suggested layout fixes manually.
+- `exp3_jobs.json` added to the repository root; `research/references.bib` synced.
+- Git tag `v0.1.0` remains at the 2026-12-15 release commit `9386bd2`; the 2026-12-16
+  commits are on `main` after it (re-tag decision left to the maintainer).

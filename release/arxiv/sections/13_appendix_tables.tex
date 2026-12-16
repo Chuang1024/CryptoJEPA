@@ -5,7 +5,7 @@
 These tables support the main text and are referenced there.
 
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Plaintext \LeWM{} reproduction on regenerated PushT (128 samples, frameskip 5).
 Latent metrics are computed against the \LeWM{} target latent. The 32$\times$32 row
@@ -31,7 +31,7 @@ Evaluation setting & MSE & Rel.\ L2 & Cosine \\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Security goals, mechanisms and evidence. ``Semi-honest'' means the server follows
 the protocol; the correctness goal is not an integrity guarantee against a malicious
@@ -47,15 +47,15 @@ Goal & Mechanism & Evidence / status \\
 \midrule
 G1 Input privacy & $x$ and $a$ are encrypted client-side; server holds no $sk$; CKKS IND-CPA at the declared security level & Server bundle excludes $sk$; server code never loads a secret key; server never decrypts \\
 G2 Latent / output privacy & All intermediate latents and the predicted latent remain encrypted; only the client decrypts the returned ciphertext & No plaintext intermediates are produced or logged on the server; server logs only timings, levels and operation counts \\
-G3 No plaintext shortcut & Client only resizes, standardises, patchifies, slot-packs and encrypts; patch embedding and all blocks run on ciphertexts & Server computes the full graph in FHE; client never invokes the encoder/action encoder/predictor \\
-G4 Correctness & Semi-honest evaluation of the CKKS circuit; approximation error measured against the plaintext reference & FHE vs.\ slot simulator: $1.359\times10^{-5}$ max abs, rel.\ L2 $1.577\times10^{-5}$, cosine 1.000000 (tuned clean); per-sample Exp.~1 pending \\
+G3 No plaintext shortcut & Client only resizes, standardizes, patchifies, slot-packs and encrypts; patch embedding and all blocks run on ciphertexts & Server computes the full graph in FHE; client never invokes the encoder/action encoder/predictor \\
+G4 Correctness & Semi-honest evaluation of the CKKS circuit; approximation error measured against the plaintext reference & FHE vs.\ slot simulator: $1.359\times10^{-5}$ max abs, rel.\ L2 $1.577\times10^{-5}$, cosine 1.000000 (tuned clean); per-sample Exp.~1: cosine 1.000000, rel.\ L2 at most $9.15\times10^{-5}$ (12 samples) \\
 G5 128-bit classical security & CKKS with $N=65{,}536$, depth 28, 60-bit first modulus, 40-bit scaling, \texttt{HEStd\_128\_classic}; no bootstrapping & OpenFHE parameter enforcement; reported parameters and key sizes \\
 G6 Bounded leakage & Data-independent circuit and fixed layout; only sizes, $B$, recipe, timing and query count are exposed & Leakage analysis in Section~\ref{sec:security}; $B$ is visible by construction \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Accuracy decomposition. The first three rows isolate CKKS noise on the trained
 checkpoint(s); simulator vs.\ PyTorch isolates exact folding/slot arithmetic. The last row
@@ -80,7 +80,7 @@ Slot simulator vs.\ PyTorch & $3.05\times10^{-7}$ & --- & --- & --- & single \& 
 \end{tabularx}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Leakage profile of the semi-honest server. ``Mitigation/assessment'' describes
 what is implemented or what a deployment could do; none of the listed leakage is claimed
@@ -96,7 +96,7 @@ Ciphertext sizes & Fresh inputs $\approx$30.4 MB each, output $\approx$1.05 MB; 
 Timing & Coarse computation size (recipe, $B$ for Naive/Reuse), key-load/graph-build time, operational load & Operations are fixed-shape and data-independent; CKKS op time does not depend on plaintext values at fixed level/parameters. No timing padding is implemented \\
 Access pattern & Number of requests, intervals, repeated queries, header fields (\texttt{recipe}, $B$, \texttt{sample}, \texttt{dataset}) & Fresh encryption per request; \texttt{sample}/\texttt{dataset} are harness metadata and should be removed. Persistent patterns can link sessions \\
 Public model/data & Architecture, weights, CKKS parameters, dataset statistics, layout & Public by design; no model-privacy claim \\
-Output ciphertext & Encrypted prediction(s) & Server cannot decrypt; output size/count leak only $B$/$B$-recipe \\
+Output ciphertext & Encrypted prediction(s) & Server cannot decrypt; output size/count leak only $B$ or the recipe's output count \\
 Repeated queries & If the client reused a ciphertext, the server could link queries & Prototype encrypts freshly per job; clients should keep doing so or accept linkage \\
 \bottomrule
 \end{tabularx}

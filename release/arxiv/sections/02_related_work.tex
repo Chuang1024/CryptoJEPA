@@ -12,7 +12,7 @@ video~\cite{bardes2024vjepa}; V-JEPA~2 added an action-conditioned latent world 
 (V-JEPA~2-AC) for robot planning~\cite{assran2025vjepa2}; VL-JEPA brought the architecture
 to vision--language representation prediction~\cite{chen2026vljepa}. LeJEPA introduced
 SIGReg (Sketched Isotropic Gaussian Regularization) to avoid collapse without heuristic
-tricks~\cite{balestriero2025lejepa}, and \LeWM{} combined a SIGReg-regularised JEPA
+tricks~\cite{balestriero2025lejepa}, and \LeWM{} combined a SIGReg-regularized JEPA
 objective with an action-conditioned predictor to train stably end-to-end from pixels and
 plan in latent space~\cite{maes2026lewm}. \LeWM{} is our plaintext reference: the official
 checkpoint has 18{,}034{,}478 parameters (a 12-layer, 192-wide ViT-tiny encoder, a 6-layer
@@ -41,7 +41,7 @@ polynomial activations for CNN classification) and Gazelle~\cite{juvekar2018gaze
 plus garbled circuits). Transformer systems followed: THE-X approximated GELU, softmax and
 LayerNorm for BERT under HE~\cite{chen2022thex}; Iron combined HE matrix multiplication
 with MPC nonlinearities~\cite{hao2022iron}; BOLT used hybrid BFV HE and MPC with ML
-optimisations for BERT~\cite{pang2024bolt}; CipherFormer used HE plus garbled circuits with
+optimizations for BERT~\cite{pang2024bolt}; CipherFormer used HE plus garbled circuits with
 low round complexity~\cite{wang2024cipherformer}; NEXUS is a non-interactive RNS-CKKS
 transformer protocol~\cite{zhang2025nexus}; PowerFormer is an HE language
 model~\cite{park2025powerformer}; BLB fuses operators across hybrid CKKS and
@@ -59,7 +59,7 @@ retrieval or language tasks, and none has a visual context encoder paired with a
 encoder and an action-conditioned latent predictor. A generic compiler such as CipherFlow
 could in principle accept a JEPA graph, but it evaluates only BERT-base and ViT-B/16 and
 implements no JEPA; the ability to compile a graph is not an evaluation of a JEPA inference
-system. Table~\ref{tab:related} summarises the boundary.
+system. Table~\ref{tab:related} summarizes the boundary.
 
 \subsection{Encrypted control, dynamics and reinforcement learning}
 \label{sec:rel-control}
@@ -87,7 +87,7 @@ privacy and PySEAL~\cite{riad2025byolprivacy}; full-text inspection shows HE is 
 \emph{simulate} encrypted gradient aggregation (only final-layer gradients), not encrypted
 inference, and BYOL is not a JEPA. Poly-GRACE designs HE-compatible polynomial graph SSL
 but does not report encrypted execution~\cite{pandey2025polygrace}. EMF performs encrypted
-masked modelling and momentum contrastive learning on JPEG-compliant encrypted images for
+masked modeling and momentum contrastive learning on JPEG-compliant encrypted images for
 retrieval, not FHE~\cite{kabir2026emf}. A genomic FHE autoencoder is a genuine FHE + SSL
 system, but for tabular genotype imputation~\cite{pratapa2024genomic}. ``Homomorphic
 self-supervised learning'' is a title-level false friend: ``homomorphic'' there means
@@ -102,8 +102,8 @@ encrypted network traffic~\cite{wang2026netjepa}; WiFi-JEPA and PhysRF-WorldJEPA
 camera-free or radar sensing~\cite{kim2026wifijepa,huang2026physrfworldjepa};
 JEPA-Prune uses a JEPA objective for PII-related pruning~\cite{shaaban2026jepaprune}; the
 7steps H-JEPA app encrypts weights at rest with AES-GCM while running plaintext local WASM
-inference~\cite{thorben2026sevensteps}; and Nsoh combines a JEPA behavioural engine with
-zero-knowledge proofs in an authorisation protocol, not an encrypted
+inference~\cite{thorben2026sevensteps}; and Nsoh combines a JEPA behavioral engine with
+zero-knowledge proofs in an authorization protocol, not an encrypted
 inference~\cite{nsoh2026hcztia}. A growing security literature studies adversarial goal
 images, backdoors, plan verification and watermarking for latent world
 models~\cite{bhonsikar2026spoofing,riano2026worldlies,tian2026roundtrip,parameshwaran2026dwm,comi2026gait};
@@ -128,19 +128,20 @@ co-design, layout, packing and evaluation reported here.
 \centering
 \caption{Functional boundary between \CJEPA{} and representative prior work. ``JEPA''
 indicates whether the work implements or evaluates a JEPA-family architecture
-(training-only is marked). ``Enc.\ visual enc.'' and ``Enc.\ latent pred.'' refer
+($^\dagger$~training only). ``Enc.\ visual enc.'' and ``Enc.\ latent pred.'' refer
 specifically to a JEPA visual encoder and latent predictor; ``N/A'' means the work has no
 JEPA component. ``E2E'' means the entire inference path for the work's own computation
-object runs over encrypted data; ``Partial'' covers hybrid or partial encryption.
-Compiled from the companion related-work analysis; every entry was checked against its
-cited source.}
+object runs over encrypted data; ``Partial'' covers hybrid or partial encryption. The
+last column records the cryptographic technique and the computation object, including
+what is left in plaintext where applicable. Compiled from the companion related-work
+analysis; every entry was checked against its cited source.}
 \label{tab:related}
 \footnotesize
-\setlength{\tabcolsep}{2.2pt}
-\renewcommand{\arraystretch}{1.02}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}p{1.05cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}X@{}}
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.55cm} >{\centering\arraybackslash}p{0.75cm} >{\centering\arraybackslash}p{1.13cm} >{\centering\arraybackslash}p{1.13cm} >{\centering\arraybackslash}p{0.85cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
-Work & JEPA & Enc.\ visual enc. & Enc.\ latent pred. & E2E & Crypto technique; computation object \\
+Work & JEPA & \shortstack{Enc.\\visual\\enc.} & \shortstack{Enc.\\latent\\pred.} & E2E & Crypto technique; computation object \\
 \midrule
 CryptoNets~\cite{dowlin2016cryptonets} & No & N/A & N/A & Yes & Leveled HE; CNN classification \\
 Gazelle~\cite{juvekar2018gazelle} & No & N/A & N/A & Yes & HE + GC; CNN inference \\
@@ -149,13 +150,13 @@ NEXUS~\cite{zhang2025nexus} & No & N/A & N/A & Yes & RNS-CKKS, non-interactive; 
 PowerFormer~\cite{park2025powerformer} & No & N/A & N/A & Yes & HE; language-model inference \\
 BOLT~\cite{pang2024bolt} & No & N/A & N/A & Yes & BFV HE + MPC; BERT inference \\
 CipherFlow~\cite{zhang2026cipherflow} & No & N/A & N/A & Yes & HE/MPC compiler; BERT-base, ViT-B/16 \\
-HE CXR~\cite{kim2025hecxr} & No & No (plaintext VQGAN) & No (classifier only) & Partial & CKKS; chest X-ray classification \\
-Fed.\ ViT + HE~\cite{amin2026fedvit} & No & No (plaintext ViT) & No (classifier only) & Partial & CKKS on [CLS] tokens; histopathology classification \\
-HE-RNN MPC~\cite{kong2026hernnmpc} & No & N/A & N/A & Yes (control) & HE + MPC; encrypted RNN dynamics and MPC \\
-Lensemble~\cite{bakhta2026lensemble} & Yes (training) & No & No & No (training only) & DP + secure-aggregation primitives (not live); federated JEPA training \\
-BYOL privacy~\cite{riad2025byolprivacy} & No (BYOL) & No & No & No & FL + DP + simulated HE; image classification \\
-Poly-GRACE~\cite{pandey2025polygrace} & No & No & No & No (no encrypted execution) & HE-compatible only; graph SSL \\
-Genomic FHE autoencoder~\cite{pratapa2024genomic} & No & N/A & N/A & Yes (imputation) & FHE; genomic genotype imputation \\
+HE CXR~\cite{kim2025hecxr} & No & No & No & Partial & CKKS classifier on latent; plaintext VQGAN; chest X-ray classification \\
+Fed.\ ViT + HE~\cite{amin2026fedvit} & No & No & No & Partial & CKKS on [CLS] tokens; plaintext ViT; histopathology classification \\
+HE-RNN MPC~\cite{kong2026hernnmpc} & No & N/A & N/A & Yes & HE + MPC; encrypted RNN dynamics and MPC; control \\
+Lensemble~\cite{bakhta2026lensemble} & Yes$^\dagger$ & No & No & No & DP + secure-aggregation primitives (not live); federated JEPA training \\
+BYOL privacy~\cite{riad2025byolprivacy} & No & No & No & No & FL + DP + simulated HE; image classification \\
+Poly-GRACE~\cite{pandey2025polygrace} & No & No & No & No & HE-compatible only; graph SSL \\
+Genomic FHE autoencoder~\cite{pratapa2024genomic} & No & N/A & N/A & Yes & FHE; genomic genotype imputation \\
 \midrule
 \textbf{\CJEPA{} (ours)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & Leveled CKKS, 128-bit classical; encrypted JEPA latent prediction \\
 \bottomrule

@@ -3,6 +3,41 @@
 All notable changes to CryptoJEPA are documented here. Format follows Keep a Changelog;
 versions use semantic versioning.
 
+## [Unreleased] — 2026-12-16
+
+Formatting, reference-audit and figure-review pass over the paper; no experiment numbers,
+technical claims or citation numbering changed.
+
+### Added
+- `research/reference_audit.md`: independent per-reference authenticity audit of all 49
+  references (arXiv API, Crossref, PMLR, IACR ePrint, NeurIPS/ICLR pages, OpenReview IDs,
+  GitHub/HF; titles, authors, years, venues, IDs). Result: 49/49 real, 0 fabricated,
+  0 deletions recommended; metadata corrections and author flags recorded.
+- `research/figure_review.md` (+ `figure_review_fig1_page7.png`,
+  `figure_review_fig2_page14.png`): issue list and suggestions for Figures 1–2. Figures
+  were **not** edited.
+- `research/formatting_changes.md`: complete change list for the formatting pass.
+- `exp3_jobs.json`: explicit 9-job Experiment 3 list, matching the commands in the paper
+  appendix and README (previously referenced but not committed).
+
+### Changed
+- Paper (36 pp): 1 in margins, running header/page numbers, American English throughout,
+  repaired tables (Table 1 layout, Table 2 full width, Tables 5/7/8/9/11 widths/headers/
+  numeric consistency, Tables 14–18 placement, Table 16 G4 actual Exp1 result), unified
+  norm/notation macros, DOI/URL and arXiv formatting in the bibliography, all 49 editorial
+  `note` fields removed, stale `pending`/reproducibility text and commands replaced with
+  the actual Exp1/Exp3 commands and `scripts/make_tables.py` reference.
+- Bibliography metadata: `zeng2023mpcvit` year 2022→2023 and `Tan Jin`→`Jin Tan`;
+  `pang2024bolt` `Thomas H. Schneider`→`Thomas Schneider`; `dowlin2016cryptonets` author
+  order set to PMLR order (Gilad-Bachrach first; reference [16] unchanged);
+  `chen2026vljepa` `Théo`→`Theo`. `research/references.bib` synced to `paper/references.bib`.
+- Release docs updated for the 36-page paper and the audit/figure-review artifacts.
+
+### Verified
+- 49/49 citation keys = 49 bib keys, all cited; 0 undefined refs/cites; reference order
+  [1]–[49] unchanged; 0 underfull boxes; only two 0.687 pt overfull boxes in Table 1
+  (not visible).
+
 ## [0.1.0] — 2026-12-15
 
 First public pre-release: **CryptoJEPA**, a first end-to-end fully homomorphic (CKKS)

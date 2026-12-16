@@ -3,7 +3,7 @@
 
 We presented \CJEPA, to the best of our knowledge the first end-to-end fully homomorphic
 inference system for a Joint-Embedding Predictive Architecture. The system is a two-party,
-semi-honest CKKS pipeline: the client holds the secret key and only resizes, standardises,
+semi-honest CKKS pipeline: the client holds the secret key and only resizes, standardizes,
 patchifies and encrypts its observations and actions; the server evaluates the visual
 context encoder, action encoder and action-conditioned latent predictor on ciphertexts and
 returns an encrypted predicted latent, never decrypting. The target encoder is used offline
@@ -11,7 +11,7 @@ for training and evaluation only and is not part of the encrypted graph. The fir
 is qualified and scoped: it rests on a systematic audit of 49 verified references with
 search closed on 15 December 2026 (324 logged queries plus a targeted 12-query final-design
 re-audit), which found no direct prior work; access limitations and concurrent-work risk
-remain, and the audit should be repeated before release. \CJEPA{} is a first system, not a
+remain, and the audit should be repeated before publication. \CJEPA{} is a first system, not a
 claim to be the fastest.
 
 Making this possible required co-design. \Tiny{} is an 82{,}368-parameter FHE-friendly JEPA
@@ -29,7 +29,7 @@ to $1.36\times10^{-5}$ maximum absolute error with cosine 1.000000, while the mo
 prediction error is five orders of magnitude larger, so the accuracy loss relative to
 \LeWM{} is architectural, not cryptographic.
 
-For multi-action queries we formalised Naive, Reuse and Packed recipes and proved that the
+For multi-action queries we formalized Naive, Reuse and Packed recipes and proved that the
 packed layout leaves each candidate's computation identical to its single-candidate
 computation. Packing up to 32 candidates in one ciphertext uses 507 rotations versus
 16{,}064 for Naive and 6{,}144 for Reuse at $B=32$, and reduces per-query communication from

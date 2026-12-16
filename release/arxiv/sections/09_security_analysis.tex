@@ -16,7 +16,7 @@ latent(s). The server never receives $sk$; the server bundle contains only conte
 key and evaluation keys; the server constructs the FHE backend with
 \texttt{public\_key=None, secret\_key=None} and never calls decrypt; all model computation
 runs on ciphertexts. The server's view is
-$\mathrm{View}_S=(\theta,pp,pk,evk,ct_x,ct_a,\text{metadata},\text{timing},ct_y)$ plus its
+$\mathrm{View}_S=(\theta,pp,pk,evk,ct_x,ct_a,\mathrm{metadata},\mathrm{timing},ct_y)$ plus its
 deterministic evaluation; OpenFHE evaluation has no server-side randomness beyond
 ciphertext noise.
 
@@ -37,7 +37,7 @@ $\theta$, $pp$, the circuit and the declared leakage can sample encryptions of f
 vectors and run the same deterministic evaluation, producing an indistinguishable view.
 The returned ciphertext is a valid encryption of the output, which only the client can
 decrypt; because there is no per-layer decryption, no plaintext intermediate is available
-to the server. This is a standard semi-honest simulation argument, not a mechanised
+to the server. This is a standard semi-honest simulation argument, not a mechanized
 game-based proof; it relies on the standard RLWE/IND-CPA assumption for CKKS at the chosen
 parameters (set by OpenFHE with \texttt{HEStd\_128\_classic}: $N=65{,}536$, 60-bit first
 modulus, 40-bit scaling modulus, depth 28). The claim is 128-bit classical, not
@@ -55,7 +55,7 @@ final ciphertext (one for single/Packed, $B$ for Naive/Reuse). \emph{Fixed-shape
 There are no data-dependent branches, loops or decryptions. The packed graph is built for
 $B_{\max}=32$ and evaluates all 96 active blocks for every $B\le32$; per-operation counts
 are identical for all such $B$, while Naive/Reuse execute a fixed number of operations
-determined by $B$. \emph{No plaintext encoder.} The client only resizes, standardises,
+determined by $B$. \emph{No plaintext encoder.} The client only resizes, standardizes,
 patchifies, slot-packs and encrypts; patch embedding and all model layers run on the server
 over ciphertexts. \emph{Padding and masks.} Zero padding is preserved because $f(0)=0$ and
 bias patterns are zero there; the only masks are public constants (gather masks and the
@@ -72,7 +72,7 @@ circuit's runtime is independent of $B\le32$, but the header still transmits $B$
 deployment treating $B$ as sensitive can omit it and let the client extract its first $B$
 predictions from the fixed 32-candidate output. This mitigation is not implemented. The
 evaluation harness's \texttt{sample} and \texttt{dataset} header fields are logging
-metadata, not needed for the computation, and should be removed or randomised in a
+metadata, not needed for the computation, and should be removed or randomized in a
 deployment. Fresh encryption per request prevents ciphertext-equality linkage; persistent
 request timing or connection patterns can still link sessions.
 
@@ -99,14 +99,14 @@ regardless of FHE.
 \subsection{Correctness and parameter caveats}
 \label{sec:sec-caveats}
 CKKS is approximate: decrypted values are approximate, and the measured FHE-versus-simulator
-error is $1.36\times10^{-5}$ maximum absolute / $1.58\times10^{-5}$ relative L2 with cosine
+error is $1.359\times10^{-5}$ maximum absolute / $1.577\times10^{-5}$ relative L2 with cosine
 1.000000. This is negligible for the model's prediction error but is not exact; applications
 must tolerate approximation. The graph is leveled and consumes all 28 levels; with no
-bootstrapping, changing the architecture requires re-parameterisation and re-validation of
-depth, noise and 128-bit security. The polynomial RMSNorm is not a global normaliser (the
+bootstrapping, changing the architecture requires re-parameterization and re-validation of
+depth, noise and 128-bit security. The polynomial RMSNorm is not a global normalizer (the
 effective factor reaches about 10.8 at $r=80$), so inputs far outside the trained latent
 distribution could degrade accuracy and noise growth; we have no formal range bound and
-rely on standardised inputs and trained weights. Key management matters: $sk$ (15.21~MB)
+rely on standardized inputs and trained weights. Key management matters: $sk$ (15.21~MB)
 must be protected client-side; leakage of $sk$ breaks confidentiality, while leakage of
 $pk$/$evk$ does not (RLWE). Any future parameter change must preserve and re-state the exact
 ring dimension, moduli and depth.
@@ -126,7 +126,7 @@ CXR~\cite{kim2025hecxr}, Federated ViT + HE~\cite{amin2026fedvit}), we encrypt t
 encoder itself, not only a classifier or [CLS] tokens. Unlike federated JEPA training
 (Lensemble~\cite{bakhta2026lensemble}) or at-rest weight encryption
 (7steps~\cite{thorben2026sevensteps}), we protect the inference transcript against the
-evaluating server. Unlike zkCNN~\cite{liu2021zkcnn} or the authorisation ZK proofs of
+evaluating server. Unlike zkCNN~\cite{liu2021zkcnn} or the authorization ZK proofs of
 Nsoh~\cite{nsoh2026hcztia}, we provide confidentiality rather than integrity; combining FHE
 with ZK verification is future work. The target encoder is offline, so no claim is made
 about protecting an encrypted target encoder or encrypted training.

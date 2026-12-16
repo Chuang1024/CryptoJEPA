@@ -8,7 +8,7 @@ $\Z_q[X]/(X^N+1)$ whose plaintexts are real vectors packed into $N/2$ SIMD slots
 Ciphertexts support addition, plaintext--ciphertext multiplication, ciphertext--ciphertext
 multiplication and cyclic slot rotations; each multiplication followed by a rescale
 consumes one level of the modulus chain. The circuit's multiplicative depth must fit the
-configured depth unless bootstrapping is used. Rotations and relinearisation require
+configured depth unless bootstrapping is used. Rotations and relinearization require
 evaluation keys, and the rotation key material grows with the number of distinct rotation
 indices. Security is set by the ring dimension and modulus chain; OpenFHE enforces the
 requested standard (e.g.\ \texttt{HEStd\_128\_classic}) at context generation.
@@ -17,7 +17,7 @@ OpenFHE~\cite{albadawi2022openfhe} is our open-source FHE library (version 1.6.1
 CKKS in \texttt{FIXEDMANUAL} scaling mode, where the application performs explicit
 rescales and every ciphertext's multiplicative level is deterministic; this lets us budget
 levels exactly and batch independent products before a rescale. Rotations are applied to
-normalised ciphertexts, and no bootstrapping is used: the circuit is leveled and must fit
+normalized ciphertexts, and no bootstrapping is used: the circuit is leveled and must fit
 the depth-28 chain. ``128-bit security'' throughout means 128-bit \emph{classical} security
 under the standard RLWE parameter selection; we do not claim post-quantum security.
 
@@ -25,7 +25,7 @@ For a neural network, FHE-friendliness means three things: nonlinearities must b
 expressible as low-degree polynomials or squares, the circuit depth must fit the chain,
 and the computation must be laid out so that SIMD slots and rotations do the heavy lifting.
 Softmax, LayerNorm and data-dependent branching are expensive or awkward; element-wise
-squares, polynomial normalisation, additions and plaintext--ciphertext matrix--vector
+squares, polynomial normalization, additions and plaintext--ciphertext matrix--vector
 products are cheap. \CJEPA{} co-designs the JEPA around these constraints rather than
 approximating a full \LeWM{} block.
 
@@ -36,7 +36,7 @@ control tasks~\cite{maes2026lewm}. The official checkpoint has 18{,}034{,}478 pa
 a ViT-tiny encoder with 12 layers, width 192, 3 heads, patch size 14 and 224$\times$224
 inputs; a 6-layer AdaLN predictor (16 heads of dimension 64, MLP width 2048) with a
 $10\to768\to192$ action embedder; and projector/prediction-projection MLPs of shape
-$192\to2048\to192$ with BatchNorm. \LeWM{} uses a shared encoder with SIGReg regularisation
+$192\to2048\to192$ with BatchNorm. \LeWM{} uses a shared encoder with SIGReg regularization
 rather than an EMA target encoder, frameskip 5 and a 3-frame history. We reproduce this
 model in plaintext as our teacher and reference; it is not run under FHE in this work.
 
@@ -52,7 +52,7 @@ at 224$\times$224 for the \LeWM{} evaluation set (128 samples). Validation episo
 index $\bmod\,10=3$, and the 224$\times$224 evaluation episodes have index $\bmod\,15=0$;
 both are disjoint from training. This yields 30{,}000 training and 3{,}000 validation
 windows for \Tiny{}, each with three frames, two 10-dimensional action chunks and three
-7-dimensional states. Figure~\ref{fig:system} summarises the architecture and encrypted
+7-dimensional states. Figure~\ref{fig:system} summarizes the architecture and encrypted
 inference path.
 
 \paragraph{Teacher reproduction and data validation.}
@@ -62,7 +62,7 @@ next latent with MSE 0.0944, relative L2 0.269 and cosine 0.9482, versus 0.1657 
 0.9103 for a state-keeping copy and 0.7625 / 0.885 / 0.451 for a mean-latent baseline
 (Table~\ref{tab:lewm}). It remains accurate when the same frames are downsampled to
 32$\times$32 and upsampled back to 224$\times$224 (MSE 0.1209, cosine 0.9318), the input
-regime of \Tiny{}. A 5-fold cross-validated ridge probe ($\lambda=100$, standardised state
+regime of \Tiny{}. A 5-fold cross-validated ridge probe ($\lambda=100$, standardized state
 units) from the 192-dimensional latent to the 7-dimensional state gives an L2 error of
 1.75, close to the target-latent oracle (1.76) and better than a state-keeping copy (1.78)
 or keeping the true state (1.99); on the 32$\times$32-upsampled inputs the probe error is
@@ -82,13 +82,13 @@ $A_\phi:\mathcal{A}\to\R^d$, a latent predictor $P_\psi$ and a target encoder us
 training. The canonical objective is a latent-space prediction loss,
 \begin{equation}
 \label{eq:jepa-loss}
-\mathcal{L}_{\text{pred}}(\theta,\phi,\psi)
+\mathcal{L}_{\mathrm{pred}}(\theta,\phi,\psi)
 = \E_{x,a}\Big[\big\lVert P_\psi\big(E_\theta(x_{0:H-1}), A_\phi(a_{0:H-1})\big)
-  - \operatorname{sg}\big(E_{\text{tgt}}(x_{1:H})\big)\big\rVert_2^2\Big],
+  - \operatorname{sg}\big(E_{\mathrm{tgt}}(x_{1:H})\big)\big\rVert_2^2\Big],
 \end{equation}
 with stop-gradient $\operatorname{sg}$. Without a target mechanism this loss has a trivial
 collapsed solution (constant latents). JEPAs prevent collapse with an EMA target encoder
-(I-JEPA, V-JEPA), a shared encoder with a regulariser such as SIGReg (LeJEPA, \LeWM), or a
+(I-JEPA, V-JEPA), a shared encoder with a regularizer such as SIGReg (LeJEPA, \LeWM), or a
 frozen non-degenerate target representation. For an action-conditioned world model the
 predictor must also use the action; \LeWM{} injects the action embedding via AdaLN-style
 modulation. A deployed model contains only $E_\theta$, $A_\phi$ and $P_\psi$; the target
@@ -139,7 +139,7 @@ asks how much 7-dimensional PushT state is linearly decodable from a predicted l
   {\scriptsize evaluates on ciphertexts only; never decrypts; sees $B$ and recipe};
 \end{tikzpicture}
 \caption{System overview. The client owns the secret key and performs only resize,
-standardisation, patchification, slot packing and CKKS encoding/decoding. The server
+standardization, patchification, slot packing and CKKS encoding/decoding. The server
 evaluates the context encoder, action encoder and packed action-conditioned predictor on
 ciphertexts. The frozen official \LeWM{} teacher is applied offline to produce training
 targets and reference predictions; it is not part of the encrypted inference graph.}

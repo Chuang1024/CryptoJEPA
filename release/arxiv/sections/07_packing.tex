@@ -40,8 +40,8 @@ ciphertexts or a different layout and is not implemented. Packed uses one cipher
 one context plus up to 32 candidates; there is no batching across contexts, clients or
 queries.
 
-At $B=32$ the operation counts and communication follow from Table~\ref{tab:ops}
-(Table~\ref{tab:pack-cost}). Naive executes 32 full passes; Reuse one encoder and 32
+At $B=32$ the operation counts and communication follow from Tables~\ref{tab:ops}
+and~\ref{tab:pack-cost}. Naive executes 32 full passes; Reuse one encoder and 32
 action/predictor passes; Packed one encoder, one action encoder and one predictor, plus
 replication. In rotations, Packed uses 507 versus 16{,}064 (Naive) and 6{,}144 (Reuse), a
 reduction of 96.8\% and 91.7\%; ct--pt reductions are 96.9\% and 93.4\%, ct--ct reductions
@@ -54,11 +54,12 @@ fresh/output ciphertext sizes; exact per-recipe measurements are recorded in Exp
 Using the tuned clean single-candidate component times (134.93~s encoder, 20.49~s action
 encoder, 40.89~s predictor; Table~\ref{tab:split}), the cost model predicts about
 6{,}300~s for Naive at $B=32$, about 2{,}100~s for Reuse, and about 196~s for Packed (the
-single-candidate evaluation plus five replication rotations), i.e.\ an expected speedup of
+single-candidate evaluation plus five replication rotations), i.e.\ expected speedups of
 about 32$\times$ over Naive and 10.7$\times$ over Reuse. These are \emph{derived projections},
-not measurements; the measured sweep is reported in Table~\ref{tab:exp3-lat}. Rotation-count
+not measurements; the measured sweep (Table~\ref{tab:exp3-lat}) gives 5{,}928.7~s,
+2{,}051.1~s and 185.7~s, i.e.\ 31.9$\times$ and 11.0$\times$. Rotation-count
 ratios are not wall-clock speedups: the encoder is not repeated in Reuse and rotations are
-only 18.8\% of the tuned per-operation time (Section~\ref{sec:exp2}). Packing amortises
+only 18.8\% of the tuned per-operation time (Section~\ref{sec:exp2}). Packing amortizes
 repeated predictor/action work, not the whole pipeline by $B\times$.
 
 \begin{table}[htbp]
@@ -73,7 +74,7 @@ wall-clock times are reported in Experiment~3. ``---'' marks not applicable.}
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Recipe ($B=32$) & add & add\_pt & mul\_pt & mul\_ct & square & rotate & upload & download \\
+Recipe ($B=32$) & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & upload & download \\
 \midrule
 Naive & 50{,}016 & 576 & 45{,}440 & 1{,}280 & 832 & 16{,}064 & $\approx$1.00 GB & $\approx$33.6 MB \\
 Reuse & 22{,}302 & 297 & 21{,}601 & 195 & 212 & 6{,}144 & $\approx$1.00 GB & $\approx$33.6 MB \\
@@ -95,7 +96,7 @@ block 1, up to CKKS noise.
 \end{lemma}
 \begin{proof}[Proof sketch]
 The encoder sees the same two frames as in the single layout; CLS states are gathered to
-blocks 0 and 1, projected and normalised, giving $(z_0,z_1)$. The replication tree
+blocks 0 and 1, projected and normalized, giving $(z_0,z_1)$. The replication tree
 $x\leftarrow x+R_{-3L}x$, then $R_{-6L},R_{-12L},R_{-24L},R_{-48L}$ copies blocks 0,1 to
 $(3b,3b+1)$ and leaves other blocks zero: step $k$ doubles the populated span from
 $3\cdot2^{k-1}$ to $3\cdot2^k$ blocks, and blocks $3b+2$ receive only zero. The action
@@ -124,23 +125,28 @@ A consequence of the fixed $B_{\max}=32$ circuit is that a packed request always
 the work of 32 candidates. For $B<32$, unused action slots are zero; the server still
 evaluates 96 token blocks, and the client reads only the first $B$ predictions from blocks
 $3b+1$. This is why packed server work is independent of $B\le32$ in
-Eq.~\eqref{eq:cost-packed}. The current request header carries $B$; a deployment wishing to
+Equation~\eqref{eq:cost-packed}. The current request header carries $B$; a deployment wishing to
 hide the candidate count can omit $B$ and let the client read its $B$ predictions, at the
 cost of computing the fixed 32-candidate circuit for every query. Hiding $B$ is not
 implemented.
 
 \subsection{What is not claimed}
 \label{sec:pack-not}
-(i) There is no batching across different contexts, clients or queries: all $B$ candidates
-share one context and one ciphertext. (ii) Key generation, key serialisation, evaluation-key
-load (6.05~GB) and server graph construction are one-time costs and are not amortised by
-Packed. (iii) $B\le32$; larger $B$ would need multiple ciphertexts or a redesigned layout.
-(iv) The packed server circuit is fixed at $B_{\max}=32$ and the current header still
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item There is no batching across different contexts, clients or queries: all $B$ candidates
+share one context and one ciphertext.
+\item Key generation, key serialization, evaluation-key load (6.05~GB) and server graph
+construction are one-time costs and are not amortized by Packed.
+\item $B\le32$; larger $B$ would need multiple ciphertexts or a redesigned layout.
+\item The packed server circuit is fixed at $B_{\max}=32$ and the current header still
 exposes $B$; runtime is independent of $B\le32$, but $B$ is not hidden by the implemented
-protocol. (v) There is no circuit privacy: the server knows the recipe and that a scoring
-query is being made. (vi) Packed evaluation scores $B$ one-step candidate actions; it is not
-planning or multi-step rollout, and no goal-conditioned cost or policy is computed.
-(vii) Correctness invariance is a statement about the layout and folded arithmetic; it does
+protocol.
+\item There is no circuit privacy: the server knows the recipe and that a scoring query is
+being made.
+\item Packed evaluation scores $B$ one-step candidate actions; it is not planning or
+multi-step rollout, and no goal-conditioned cost or policy is computed.
+\item Correctness invariance is a statement about the layout and folded arithmetic; it does
 not improve model accuracy or imply the candidate scores are meaningful for control.
-(viii) No ciphertext compression or multi-query amortisation is implemented: each query
+\item No ciphertext compression or multi-query amortization is implemented: each query
 uploads 60.83~MB of fresh ciphertexts.
+\end{enumerate}

@@ -17,7 +17,7 @@
 % =====================================================================
 \documentclass[10pt]{article}
 
-\usepackage[margin=0.88in]{geometry}
+\usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -30,11 +30,16 @@
 \usepackage{siunitx}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
+% URL line breaking: allow breaks at / . - _ ? & = # only (no arbitrary splitting).
+\makeatletter
+\def\UrlBreaks{\do\/\do\.\do\-\do\_\do\?\do\&\do\=\do\#}
+\makeatother
 \usepackage{microtype}
 \usepackage{caption}
 \usepackage{float}
 \usepackage{placeins}
 \usepackage{enumitem}
+\usepackage{fancyhdr}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 
@@ -46,7 +51,7 @@
   pdftitle={CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models},
   pdfauthor={Tingchuang Zhang}
 }
-\captionsetup{font=small,labelfont=bf}
+\captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=false}
 \setlength{\emergencystretch}{3em}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
@@ -54,12 +59,22 @@
 \setlength{\abovecaptionskip}{4pt}
 \setlength{\belowcaptionskip}{2pt}
 
+% Running header: short title on the left, page number on the right.
+% The title page keeps a centred footer page number (plain style).
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
 % ---------------------------------------------------------------------
 % Project macros
 % ---------------------------------------------------------------------
-% Red, easy-to-find placeholder for a measurement that is not yet in the
-% raw logs. Keep the tag short (exp1 / exp2 / exp3 / ...).
-\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
 \newcommand{\repourl}{\url{https://github.com/Chuang1024/CryptoJEPA}}
 \newcommand{\CJEPA}{CryptoJEPA}
 \newcommand{\Tiny}{CryptoJEPA-Tiny}
@@ -94,7 +109,7 @@
 % Abstract
 % ---------------------------------------------------------------------
 \begin{abstract}
-Joint-Embedding Predictive Architectures (JEPAs) are a leading family of visual world models: a context encoder maps observations to latents, an action encoder conditions on control inputs, and a latent predictor forecasts future representations rather than pixels. When inference is outsourced, the client's observations and actions, as well as the intermediate latents, are sensitive; yet existing private-inference systems target classification or token generation rather than action-conditioned latent prediction. We present \CJEPA, to the best of our knowledge the first end-to-end fully homomorphic inference system for a JEPA---first, not necessarily fastest. \CJEPA{} is a two-party, semi-honest CKKS system: the client holds the secret key and only resizes, standardises, patchifies and encrypts its inputs, while the server evaluates the visual context encoder, action encoder and action-conditioned latent predictor on ciphertexts and returns an encrypted predicted latent, never decrypting. To fit the depth budget we co-design \Tiny{} (82{,}368 parameters), an FHE-friendly JEPA with causal quadratic attention, square activations, additive action conditioning and a degree-2 polynomial RMSNorm, and a leveled OpenFHE CKKS engine (ring dimension 65{,}536, 32{,}768 slots, depth 28, 128-bit classical security, no bootstrapping) with a duplicated-state cyclic BSGS layout, block-sum attention and a packed multi-action predictor. On PushT, \Tiny{} lowers next-latent MSE by 19.0\% relative to a context-copy baseline (0.4433 vs.\ 0.5474); across 12 held-out samples the encrypted client/server pipeline matches its plaintext reference with cosine 1.000000 and relative L2 at most $9.2\times10^{-5}$ (single-candidate smoke maximum absolute error $1.36\times10^{-5}$), and packing 32 candidate actions in one ciphertext requires 507 rotations versus 16{,}064 for a naive per-candidate recipe. A clean single-candidate CPU evaluation takes 196.3~s at \texttt{OMP\_NUM\_THREADS=8} and 185.3~s at 16 (320.3~s with default threading) on a 16-vCPU container, with a 60.83~MB upload and a 1.05~MB download. The JEPA target encoder is used offline for training and evaluation only and is not part of the encrypted inference graph. We implement the protocol as two OS processes exchanging serialized ciphertexts over TCP and report correctness, performance and packing experiments, together with an explicit threat model and a scoped security analysis.
+Joint-Embedding Predictive Architectures (JEPAs) are a leading family of visual world models: a context encoder maps observations to latents, an action encoder conditions on control inputs, and a latent predictor forecasts future representations rather than pixels. When inference is outsourced, the client's observations and actions, as well as the intermediate latents, are sensitive; yet existing private-inference systems target classification or token generation rather than action-conditioned latent prediction. We present \CJEPA, to the best of our knowledge the first end-to-end fully homomorphic inference system for a JEPA---first, not necessarily fastest. \CJEPA{} is a two-party, semi-honest CKKS system: the client holds the secret key and only resizes, standardizes, patchifies and encrypts its inputs, while the server evaluates the visual context encoder, action encoder and action-conditioned latent predictor on ciphertexts and returns an encrypted predicted latent, never decrypting. To fit the depth budget we co-design \Tiny{} (82{,}368 parameters), an FHE-friendly JEPA with causal quadratic attention, square activations, additive action conditioning and a degree-2 polynomial RMSNorm, and a leveled OpenFHE CKKS engine (ring dimension 65{,}536, 32{,}768 slots, depth 28, 128-bit classical security, no bootstrapping) with a duplicated-state cyclic BSGS layout, block-sum attention and a packed multi-action predictor. On PushT, \Tiny{} lowers next-latent MSE by 19.0\% relative to a context-copy baseline (0.4433 vs.\ 0.5474); across 12 held-out samples the encrypted client/server pipeline matches its plaintext reference with cosine 1.000000 and relative L2 at most $9.2\times10^{-5}$ (single-candidate smoke maximum absolute error $1.36\times10^{-5}$), and packing 32 candidate actions in one ciphertext requires 507 rotations versus 16{,}064 for a naive per-candidate recipe. A clean single-candidate CPU evaluation takes 196.3~s at \texttt{OMP\_NUM\_THREADS=8} and 185.3~s at 16 (320.3~s with default threading) on a 16-vCPU container, with a 60.83~MB upload and a 1.05~MB download. The JEPA target encoder is used offline for training and evaluation only and is not part of the encrypted inference graph. We implement the protocol as two OS processes exchanging serialized ciphertexts over TCP and report correctness, performance and packing experiments, together with an explicit threat model and a scoped security analysis.
 \end{abstract}
 
 \input{sections/01_introduction}

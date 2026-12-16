@@ -8,7 +8,7 @@ attention, LayerNorm and GELU, a 6-layer AdaLN predictor, 224$\times$224 inputs 
 3-frame history would require far more depth than the 28-level chain, and every
 softmax/LayerNorm/GELU approximation would add error and cost. We co-design a small JEPA
 around what CKKS does well: squares, additions, plaintext--ciphertext matrix--vector
-products, rotations and polynomial normalisation. The goals are to preserve the JEPA graph
+products, rotations and polynomial normalization. The goals are to preserve the JEPA graph
 (context encoder, action encoder, action-conditioned latent predictor, latent-space
 prediction), avoid softmax/LayerNorm/exponentiation/division/data-dependent scaling, keep
 width 64 for cyclic BSGS linear layers (Section~\ref{sec:fhe}), and fit encoder plus
@@ -30,33 +30,33 @@ object instantiates an unused target-encoder copy that is discarded before expor
 
 \paragraph{Encoder.}
 For patch $p$ of frame $f$, the embedded token is
-$h^{(0)}_{f,p}=W_{\text{pe}}\,\mathrm{patch}_{f,p}+b_{\text{pe}}+e^{\text{pos}}_p$ and
-$h^{(0)}_{f,\text{CLS}}=e^{\text{CLS}}+e^{\text{pos}}_{16}$, with
-$W_{\text{pe}}\in\R^{64\times192}$. One causal block updates the 17 tokens of each frame.
+$h^{(0)}_{f,p}=W_{\mathrm{pe}}\,\mathrm{patch}_{f,p}+b_{\mathrm{pe}}+e^{\mathrm{pos}}_p$ and
+$h^{(0)}_{f,\mathrm{CLS}}=e^{\mathrm{CLS}}+e^{\mathrm{pos}}_{16}$, with
+$W_{\mathrm{pe}}\in\R^{64\times192}$. One causal block updates the 17 tokens of each frame.
 For tokens $x_0,\dots,x_{T-1}$ (patches in row-major order, CLS last),
 \begin{align}
 q_i &= W_q x_i + b_q, \quad k_j = W_k x_j + b_k, \quad v_j = W_v x_j + b_v, \label{eq:qkv}\\
-s_{ij} &= \frac{q_i^\top k_j}{\sqrt d}, \quad
+s_{ij} &= \frac{q_i^\top k_j}{\sqrt{d}}, \quad
 a_{ij} = \begin{cases} s_{ij}^2 & j\le i,\\ 0 & j>i,\end{cases} \quad
 y_i = \frac{1}{T}\sum_{j\le i} a_{ij} v_j, \label{eq:attn}\\
 x_i &\leftarrow x_i + W_o y_i + b_o, \qquad
 x_i \leftarrow x_i + W_2\big(W_1 x_i + b_1\big)^2 + b_2. \label{eq:block}
 \end{align}
 The attention kernel is \emph{quadratic} rather than softmax: weights are non-negative,
-$f(0)=0$, and the row normalisation $1/T$ and output projection are folded into the value
-projection at export ($W_v'=W_oW_v/T$, $b_v'=W_ob_v/T$), while $1/\sqrt d$ is folded into
+$f(0)=0$, and the row normalization $1/T$ and output projection are folded into the value
+projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$), while $1/\sqrt{d}$ is folded into
 $W_q$. FHE therefore evaluates $a_{ij}=(q_i^\top k_j)^2$ with the folded query and one
-weighted sum; no division, exponentiation or data-dependent normalisation is needed. The
+weighted sum; no division, exponentiation or data-dependent normalization is needed. The
 encoder is causal with CLS last: patch $p$ attends to patches $0,\dots,p$, and CLS attends
 to all 16 patches and itself. This one-way raster ordering is a deliberate consequence of
 mask-free causal addressing (Section~\ref{sec:fhe-layout}); the last-position CLS still
 aggregates all patches in a single layer. The MLP is a one-hidden-layer square network
-$64\to64\to64$; both residual branches are added without normalisation at that point.
+$64\to64\to64$; both residual branches are added without normalization at that point.
 
 \paragraph{Readout and polynomial RMSNorm.}
-The CLS state is projected and normalised to a 64-dimensional latent,
+The CLS state is projected and normalized to a 64-dimensional latent,
 \begin{equation}
-z_f = \mathrm{RMSNorm}_q\big(W_{\text{proj}}x_{f,\text{CLS}}+b_{\text{proj}}\big),
+z_f = \mathrm{RMSNorm}_q\big(W_{\mathrm{proj}}x_{f,\mathrm{CLS}}+b_{\mathrm{proj}}\big),
 \quad
 \mathrm{RMSNorm}_q(x) = x\cdot q(r),\quad r=\frac{1}{64}\sum_{j=1}^{64}x_j^2,
 \label{eq:rmsnorm}
@@ -64,15 +64,15 @@ z_f = \mathrm{RMSNorm}_q\big(W_{\text{proj}}x_{f,\text{CLS}}+b_{\text{proj}}\big
 where $q(r)=c_0+c_1r+c_2r^2$ with $c_0=0.618797577$, $c_1=-0.028625668$,
 $c_2=0.000450330$. The coefficients were fitted in log-scale on $r\in[0.05,40]$ with
 penalties keeping $q$ positive and bounded on $[0,80]$; the intent is a broad, stable
-normalisation rather than a tight inverse-square-root fit. The induced RMS factor
-$\sqrt r\,q(r)$ is 0.195 at $r=0.1$, 0.59 at $r=1$, 1.02 at $r=4$, 1.19 at $r=10$, 0.91 at
+normalization rather than a tight inverse-square-root fit. The induced RMS factor
+$\sqrt{r}\,q(r)$ is 0.195 at $r=0.1$, 0.59 at $r=1$, 1.02 at $r=4$, 1.19 at $r=10$, 0.91 at
 $r=30$, 1.23 at $r=40$ and 10.8 at $r=80$; it is close to one roughly on $r\in[3,40]$ and
 attenuates for small $r$. The polynomial satisfies $q(0)=0.619$,
 $\min_{[0,80]}q\approx0.164$ (at $r\approx31.8$; $q$ decreases up to that point and
 increases modestly beyond) and $\max_{[0,80]}q\approx1.21$, so $q$ stays positive and
 bounded over a wide range. This is \emph{not} a uniformly tight approximation of
-$1/\sqrt r$ and not a global normaliser: at $r=80$ the effective factor is about 10.8. The
-broad response was chosen because a narrow fit amplifies outlier tokens and destabilises
+$1/\sqrt{r}$ and not a global normalizer: at $r=80$ the effective factor is about 10.8. The
+broad response was chosen because a narrow fit amplifies outlier tokens and destabilizes
 the quadratic network; the operating range is the trained latent distribution, and
 out-of-distribution tokens are a limitation (Section~\ref{sec:limitations}). The same
 polynomial is used in PyTorch and FHE, so there is no approximation gap;
@@ -81,21 +81,21 @@ Section~\ref{sec:fhe-rmsnorm} shows the 4-level (5-level duplicated) evaluation.
 \paragraph{Action encoder and predictor.}
 Each 10-dimensional action chunk (5 environment steps $\times$ 2 dimensions) is embedded
 by a bias-free two-layer square MLP,
-$a^{\text{emb}}_t=W_{a2}(W_{a1}a_t)^2$ with $W_{a1}\in\R^{32\times10}$ and
+$a^{\mathrm{emb}}_t=W_{a2}(W_{a1}a_t)^2$ with $W_{a1}\in\R^{32\times10}$ and
 $W_{a2}\in\R^{64\times32}$. The predictor conditions on actions additively:
 \begin{equation}
-u_t = W_z z_t + W_a a^{\text{emb}}_t + b_u,\qquad t\in\{0,1\},
+u_t = W_z z_t + W_a a^{\mathrm{emb}}_t + b_u,\qquad t\in\{0,1\},
 \label{eq:cond}
 \end{equation}
 followed by one causal quadratic-attention block (same form as
-Eqs.~\eqref{eq:qkv}--\eqref{eq:block}, with $T=2$ and causal shifts $0,-1$), a polynomial
+Equations~\eqref{eq:qkv}--\eqref{eq:block}, with $T=2$ and causal shifts $0,-1$), a polynomial
 RMSNorm on each token, and an output projection
 \begin{equation}
-\hat z_t = W_{\text{out}}\,\mathrm{RMSNorm}_q\big(\mathrm{Block}(u)_t\big)+b_{\text{out}}.
+\hat{z}_t = W_{\mathrm{out}}\,\mathrm{RMSNorm}_q\big(\mathrm{Block}(u)_t\big)+b_{\mathrm{out}}.
 \label{eq:predictor}
 \end{equation}
-The next-latent prediction is $\hat z_1$; training supervises both $\hat z_0$ (target
-latent of frame 1) and $\hat z_1$ (target latent of frame 2). Additive conditioning
+The next-latent prediction is $\hat{z}_1$; training supervises both $\hat{z}_0$ (target
+latent of frame 1) and $\hat{z}_1$ (target latent of frame 2). Additive conditioning
 replaces \LeWM{}'s AdaLN-zero modulation: it needs only two linear maps and one plaintext
 bias pattern, introduces no per-token multiplicative gating, and keeps the action path
 shallow. The bias-free action encoder matters for the packed layout: zero padding stays
@@ -109,38 +109,38 @@ and were reproduced in the text. The training object carries an unused target-en
 that is removed before FHE export.}
 \label{tab:tiny-spec}
 \small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}ll@{}}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 Item & Value \\
 \midrule
-Observation & $2\times32\times32\times3$, standardised per channel \\
+Observation & $2\times32\times32\times3$, standardized per channel \\
 Patch / tokens & $8\times8$; 16 patches + CLS ($T=17$) \\
 Model dim / heads & 64 / 1 \\
 Encoder blocks & 1, causal quadratic attention \\
 MLP & $64\to64\to64$, square activation \\
 Action chunk & 10 (frameskip 5 $\times$ 2 dims) \\
 Action encoder & $10\to32\to64$, bias-free, square \\
-Action conditioning & additive $W_z z_t + W_a a^{\text{emb}}_t + b_u$ \\
+Action conditioning & additive $W_z z_t + W_a a^{\mathrm{emb}}_t + b_u$ \\
 Predictor blocks & 1, causal quadratic attention ($T=2$), then RMSNorm$_q$ + out projection \\
 Latent / readout & 64 / CLS $\to$ linear $\to$ RMSNorm$_q$ \\
-Normalisation & polynomial RMSNorm $q(r)$, no LayerNorm \\
+Normalization & polynomial RMSNorm $q(r)$, no LayerNorm \\
 Nonlinearities & squares only; no softmax/exp/division \\
 Targets & frozen \LeWM{} teacher (offline) \\
 Student parameters & 82{,}368 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Frozen \LeWM{} teacher and targets}
 \label{sec:tiny-teacher}
 The target encoder is the official \LeWM{} ViT-tiny encoder, applied offline and never
 sent to the server. Frames are bilinearly upsampled from 32$\times$32 to 224$\times$224,
-ImageNet-normalised and encoded to a 192-dimensional latent per frame. A fixed random
+ImageNet-normalized and encoded to a 192-dimensional latent per frame. A fixed random
 projection $G\in\R^{64\times192}$ with entries drawn from $\mathcal{N}(0,1/192)$ (seed
 2026) maps the teacher latent to 64 dimensions, and a fixed scalar $\alpha=0.9912$ (the
 training-set RMS of projected latents) rescales it to unit RMS. The resulting targets
-$z^{\text{tgt}}_0,z^{\text{tgt}}_1,z^{\text{tgt}}_2$ for frames $0,1,2$ are used only for
+$z^{\mathrm{tgt}}_0,z^{\mathrm{tgt}}_1,z^{\mathrm{tgt}}_2$ for frames $0,1,2$ are used only for
 training targets and evaluation. The teacher predictor, evaluated on the first two frames,
 projected and divided by $\alpha$, gives the ``teacher predictor'' reference in
 Table~\ref{tab:tiny-latent}; teacher latents give the ``teacher copy'' reference.
@@ -156,10 +156,10 @@ dependence on the offline teacher (Section~\ref{sec:limitations}).
 
 \subsection{Loss, anti-collapse and training}
 \label{sec:tiny-train}
-With $z=z_{0:1}$ the context latents and $\hat z=\hat z_{0:1}$ the predictor outputs,
+With $z=z_{0:1}$ the context latents and $\hat{z}=\hat{z}_{0:1}$ the predictor outputs,
 \begin{equation}
-\mathcal{L} = \frac{1}{2}\sum_{t=0}^{1}\big\lVert \hat z_t - z^{\text{tgt}}_{t+1}\big\rVert_2^2
-+ \lambda\,\frac{1}{2}\sum_{t=0}^{1}\big\lVert z_t - z^{\text{tgt}}_{t}\big\rVert_2^2,
+\mathcal{L} = \frac{1}{2}\sum_{t=0}^{1}\big\lVert \hat{z}_t - z^{\mathrm{tgt}}_{t+1}\big\rVert_2^2
++ \lambda\,\frac{1}{2}\sum_{t=0}^{1}\big\lVert z_t - z^{\mathrm{tgt}}_{t}\big\rVert_2^2,
 \qquad \lambda=1.0.
 \label{eq:tiny-loss}
 \end{equation}
@@ -168,7 +168,7 @@ the frozen teacher space; the alignment term anchors the context latents to the 
 representation of the same frames, preventing collapse and keeping $z$ in the coordinate
 system in which targets are defined. Because the targets are fixed and non-degenerate, the
 alignment anchor is enough; we did not need an EMA target encoder. We also tried two
-alternatives closer to standard JEPA recipes: a SIGReg-regularised shared-encoder objective
+alternatives closer to standard JEPA recipes: a SIGReg-regularized shared-encoder objective
 (as in \LeWM{}) and an EMA target encoder with a prediction-only loss. In our small
 FHE-friendly setting both were unstable or clearly worse, and no configuration was
 retained; we report this honestly rather than claiming the frozen-teacher choice is the
@@ -178,7 +178,7 @@ Training uses AdamW (lr $10^{-4}$, weight decay $0.02$, betas $(0.9,0.95)$), bat
 256, linear warmup over 500 steps, cosine decay to 5\% of peak, gradient clipping 1.0 and
 bf16 autocast; the seed is 3072. The run was budgeted for 240 epochs over 30{,}000 training
 windows, with the checkpoint selected by validation MSE on 3{,}000 validation windows.
-Validation MSE was minimised at epoch 60 (0.4433; epoch 61 tied at 0.4437), after which
+Validation MSE was minimized at epoch 60 (0.4433; epoch 61 tied at 0.4437), after which
 training diverged abruptly: validation MSE is $1.48\times10^{21}$ at epoch 62, the first
 non-finite MSE appears at epoch 66, and NaN entries run from epoch 77 to the end (169 of
 240 epochs non-finite). During divergence the alignment loss stays bounded (about 0.48)
@@ -202,7 +202,7 @@ training split, the per-channel pixel mean is $(0.9637,0.9756,0.9693)$ and stand
 deviation $(0.1065,0.0728,0.0863)$ on the $[0,1]$ scale; 10-dimensional action chunks have
 mean $\approx0.002$ and standard deviation $\approx0.5$; the 7-dimensional state has mean
 $(260.79,254.97,261.12,254.91,3.095,1.226,0.585)$ and standard deviation
-$(140.4,139.7,135.9,137.7,1.85,186.5,186.6)$. Inputs are standardised per channel with
+$(140.4,139.7,135.9,137.7,1.85,186.5,186.6)$. Inputs are standardized per channel with
 these statistics in training and client preprocessing; the statistics are in
 \texttt{data/pusht\_stats.json}. Sixteen FHE test samples were exported from the validation
 split without replacement (seed 42); Experiment~1 reports 12 of them. The ablation file
@@ -241,7 +241,7 @@ projected into target space. \Tiny{} is the predictor output at token 1. From
 \toprule
 Method & MSE & Rel.\ L2 & Cosine \\
 \midrule
-\textbf{\Tiny{} (predicted $\hat z_1$)} & \textbf{0.4433} & \textbf{0.6446} & \textbf{0.6969} \\
+\textbf{\Tiny{} (predicted $\hat{z}_1$)} & \textbf{0.4433} & \textbf{0.6446} & \textbf{0.6969} \\
 Context copy ($z_1$) & 0.5474 & 0.7267 & 0.6336 \\
 Teacher latent copy & 0.1904 & 0.3716 & 0.8960 \\
 Teacher predictor (\LeWM{}) & 0.1135 & 0.2897 & 0.9372 \\
@@ -261,7 +261,7 @@ beyond copying, and the remaining gap to the oracle (17.8 state units) is a limi
 the small model rather than a failure of the encrypted path. The probe is a linear readout
 in a random 64-dimensional projection of the teacher space and uses a different protocol
 from the native-224 \LeWM{} probe (fixed ridge fit on teacher train latents in raw units
-here, versus 5-fold CV in standardised units for \LeWM{}); the two are not comparable.
+here, versus 5-fold CV in standardized units for \LeWM{}); the two are not comparable.
 
 \begin{table}[htbp]
 \centering
@@ -276,7 +276,7 @@ previous raw state as prediction. From \texttt{runs/tiny/metrics.json}.}
 \toprule
 Latent source & State-probe $L_2$ (raw units) \\
 \midrule
-\textbf{\Tiny{} predicted $\hat z_1$} & \textbf{278.0} \\
+\textbf{\Tiny{} predicted $\hat{z}_1$} & \textbf{278.0} \\
 Context-copy latent $z_1$ & 288.2 \\
 Teacher latent copy & 268.9 \\
 Teacher predictor (\LeWM{}) & 263.8 \\

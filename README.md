@@ -28,6 +28,7 @@ decrypts the predicted latent. We aim to be first, not necessarily fastest.
 | deliverable | where |
 |---|---|
 | Novelty audit, related work, 49 verified references | `research/novelty_audit.md`, `related_work.md`, `references.bib`, `search_log.md` |
+| Independent reference audit, figure review, formatting change list (2026-12-16) | `research/reference_audit.md`, `figure_review.md`, `formatting_changes.md` |
 | Model analysis, operator profiles, FHE feasibility | `research/model_analysis.md`, `operator_profile*.csv`, `fhe_feasibility.md` |
 | Official **LeWorldModel** plaintext reproduction (18.03M params) + operator profile | `models/lewm_repro.py`, `results/raw/lewm_repro.json` |
 | **CryptoJEPA-Tiny** — FHE-friendly JEPA (82,368 student params, 60 epochs) | `models/tiny.py`, `models/train_distill.py`, `scripts/build_targets.py`, `runs/tiny/` |
@@ -35,7 +36,7 @@ decrypts the predicted latent. We aim to be first, not necessarily fastest.
 | Shared latent-state reuse + multi-action ciphertext packing (Naive / Reuse / Packed) | `src/fhe/model_fhe.py`, `src/client/client.py`, `src/server/server.py`, `benchmarks/run_suite.py` |
 | Real client/server split (separate OS processes, serialized ciphertexts over TCP) | `src/client/client.py`, `src/server/server.py`, `src/fhe/protocol.py` |
 | Experiments 1–3 (correctness, system performance, B-ablation) | `benchmarks/`, `results/raw/`, `results/tables/` |
-| Paper (English LaTeX, Overleaf) | `../paper/` (separate repo), arXiv package in `release/` |
+| Paper (English LaTeX, 36 pp; Overleaf) | `../paper/` (separate repo), arXiv package in `release/` |
 | Reproducibility | `configs/`, `scripts/`, `research/`, `results/`, `Makefile`-style command list below |
 
 ## Headline results (measured, raw logs under `results/raw/`)
@@ -129,10 +130,11 @@ src/fhe/            layout.py, backends.py, ops.py, model_fhe.py, context.py,
                     inputs.py, protocol.py
 src/client/         client.py (keygen, run: encrypt/send/decrypt/score)
 src/server/         server.py (ciphertext-only evaluation)
-benchmarks/         fhe_smoke.py, run_suite.py (correctness / perf / ablation orchestration)
+benchmarks/         fhe_smoke.py, run_suite.py (correctness / perf / ablation orchestration), exp3_jobs.json
 tests/unit/         test_sim_graph.py (slot simulator == PyTorch)
 research/           novelty_audit.md, related_work.md, references.bib, search_log.*,
-                    model_analysis.md, fhe_feasibility.md, operator_profile*.csv, params_tiny.csv
+                    model_analysis.md, fhe_feasibility.md, operator_profile*.csv, params_tiny.csv,
+                    reference_audit.md, figure_review.md (+ two page renders), formatting_changes.md
 results/            raw/ (JSON logs), tables/ (generated CSV/MD)
 docs/design.md      implemented system design + measured numbers
 runs/tiny/          final model artifacts (best.pt 342 KB, fhe_weights.npz, metrics, probe,

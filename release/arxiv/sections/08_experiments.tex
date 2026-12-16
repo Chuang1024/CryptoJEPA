@@ -74,7 +74,7 @@ Aggregate & $1.66\times10^{-9}$ & $4.62\times10^{-5}$ & 1.000000 & $1.95\times10
 \paragraph{Protocol.}
 Experiment~2 measures the tuned clean single-candidate configuration
 (\texttt{OMP\_NUM\_THREADS=8}, one client and one server process, serialized ciphertexts
-over loopback TCP) and records one-time setup (key generation, key serialisation,
+over loopback TCP) and records one-time setup (key generation, key serialization,
 evaluation-key load, graph construction), per-request client cost (encryption of $x$ and
 $a$, upload, decrypt, download), server evaluation split into encoder, action encoder and
 predictor, end-to-end wall time, communication bytes and peak resident memory. The tuned
@@ -87,7 +87,7 @@ client/server suite, adds key generation and memory, and records the raw JSON.
 Table~\ref{tab:exp2} reports the tuned clean configuration (OMP=8) together with the
 default-threading and OMP=16 clean runs and the orchestrated Exp.-1 timings. Key generation
 takes 3.10~s of compute (key pair 0.16~s, evaluation-mult key 0.28~s, 51 rotation keys
-2.66~s) and 13.74~s of serialisation; the server loads the 6.05~GB evaluation keys in
+2.66~s) and 13.74~s of serialization; the server loads the 6.05~GB evaluation keys in
 12.41~s and builds the graph in 32.06~s (one-time). Per request, the client encrypts $x$
 and $a$ in 0.147~s and 0.141~s, uploads 60.83~MB, the server spends 134.93~s on the
 encoder, 20.49~s on the action encoder and 40.89~s on the predictor (196.31~s evaluation
@@ -116,22 +116,22 @@ runs and the orchestrated Exp.-1 timings for comparison. Raw logs:
 \label{tab:exp2}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 Metric & Exp2 value & Note \\
 \midrule
 Key generation (client) & 3.10 s & keypair 0.16 + mult 0.28 + 51 rot.\ keys 2.66 s \\
-Key serialisation (client) & 13.74 s & one-time; 6.05 GB eval keys + pk/sk/context \\
+Key serialization (client) & 13.74 s & one-time; 6.05 GB eval keys + pk/sk/context \\
 Evaluation-key load (server) & 12.41 s & one-time; OMP=8 clean (15.15 s OMP=16, 12.12 s default) \\
 Server graph build & 32.06 s & one-time; OMP=8 clean (31.38 s OMP=16, 41.12 s default) \\
 Encrypt $x$ / encrypt $a$ & 0.147 s / 0.141 s & client-side; OMP=8 clean (0.14/0.13 s OMP=16) \\
 Upload bytes & 60{,}828{,}838 B & 1 context ct + 1 action ct ($\approx$30.4 MB each) \\
-Encoder / action encoder / predictor & 134.93 / 20.49 / 40.89 s & OMP=8 clean; OMP=16: 125.08 / 19.59 / 40.58 s \\
+Encoder / action / predictor & 134.93 / 20.49 / 40.89 s & OMP=8 clean; OMP=16: 125.08 / 19.59 / 40.58 s \\
 Evaluation total & 196.31 s & OMP=8 clean; OMP=16 185.25 s; default 320.30 s \\
-Output serialisation / download & 1{,}051{,}099 B & 1 output ct; serialise $\approx$1 ms \\
+Output serialization/download & 1{,}051{,}099 B & 1 output ct; serialize $\approx$1 ms \\
 Decrypt (client) & 0.006 s & OMP=8 clean (0.01 s in smoke) \\
-Client end-to-end wall time & 183.5 s mean & Exp.~1, 12 samples, range 181.0--190.7 s; includes upload, server wait, download (two concurrent OMP=8 servers) \\
-Server / client peak RSS & $\approx$29.1 / $\approx$0.5 GB & observed via \texttt{ps} during Exp.~1; not instrumented per request (\texttt{psutil} unavailable) \\
+Client E2E wall time & 183.5 s mean & Exp.~1, 12 samples, range 181.0--190.7 s; includes upload, server wait, download (two concurrent OMP=8 servers) \\
+Server/client peak RSS & $\approx$29.1 / $\approx$0.5 GB & observed via \texttt{ps} during Exp.~1; not instrumented per request (\texttt{psutil} unavailable) \\
 Packed $B=32$ evaluation & 185.1 s & direct Exp.~3 measurement (E2E 185.7 s; encoder 125.1, action 19.9, predictor 40.1 s; $2.43\times10^{-5}$ rel L2) \\
 \bottomrule
 \end{tabularx}
@@ -155,7 +155,7 @@ single-candidate FHE output; the packed layout predicts identical per-candidate 
 to CKKS noise (Lemma~\ref{lem:packed}).
 
 \paragraph{Result.}
-Tables~\ref{tab:exp3-lat} and \ref{tab:exp3-comp} report the measured ablation. Packed evaluation is essentially constant across the sweep ($182.0$--$190.3$~s; E2E $182.7$--$191.0$~s), as predicted by the fixed $B_{\max}=32$ circuit: at $B=32$ the packed graph uses 507 rotations versus 16{,}064 (Naive) and 6{,}144 (Reuse), and uploads/downloads 60.83~MB/1.05~MB versus $\approx$1.00~GB/33.6~MB for Naive and Reuse. Naive and Reuse grow with $B$: at $B=32$, Packed reduces end-to-end latency by $31.9\times$ relative to Naive and $11.0\times$ relative to Reuse (derived cells; directly measured Naive $B=2$ and Reuse $B=2,4$ agree with the component model to within a few percent). The direct $B=2$ and $B=4$ measurements show the expected linear growth: Naive $B=2$ evaluates in 376.7~s versus $2\times185.3=370.5$~s predicted, and Reuse $B=2,4$ evaluate in 246.5~s and 358.1~s versus 245.4~s and 365.8~s predicted. All packed candidates are numerically correct against the plaintext reference: relative L2 at most $3.87\times10^{-5}$ and cosine at least $0.999999999$ across the $B$ sweep. We do not assume a $B\times$ wall-clock speedup: the encoder is not repeated in Reuse, and additions/ct--pt products (not rotations) dominate wall time, so Reuse already captures much of the reusable work and Packed's additional gain over Reuse is the predictor and per-candidate communication/action overhead.
+Tables~\ref{tab:exp3-lat} and \ref{tab:exp3-comp} report the measured ablation. Packed evaluation is essentially constant across the sweep ($182.0$--$190.3$~s; E2E $182.7$--$191.0$~s), as predicted by the fixed $B_{\max}=32$ circuit: at $B=32$ the packed graph uses 507 rotations versus 16{,}064 (Naive) and 6{,}144 (Reuse), and uploads/downloads 60.83~MB/1.05~MB versus $\approx$1.00~GB/33.6~MB for Naive and Reuse. Naive and Reuse grow with $B$: at $B=32$, Packed reduces end-to-end latency by $31.9\times$ relative to Naive and $11.0\times$ relative to Reuse (derived cells; directly measured Naive $B=2$ and Reuse $B=2,4$ agree with the component model to within a few percent). The direct $B=2$ and $B=4$ measurements show the expected linear growth: Naive $B=2$ evaluates in 376.7~s versus $2\times185.25=370.5$~s predicted, and Reuse $B=2,4$ evaluate in 246.5~s and 358.1~s versus 245.4~s and 365.8~s predicted. All packed candidates are numerically correct against the plaintext reference: relative L2 at most $3.87\times10^{-5}$ and cosine at least $0.999999999$ across the $B$ sweep. We do not assume a $B\times$ wall-clock speedup: the encoder is not repeated in Reuse, and additions/ct--pt products (not rotations) dominate wall time, so Reuse already captures much of the reusable work and Packed's additional gain over Reuse is the predictor and per-candidate communication/action overhead.
 
 \begin{table}[H]
 \centering
@@ -183,10 +183,10 @@ $B$ & Naive E2E (s) & Reuse E2E (s) & Packed E2E (s) & Packed vs.\ Naive & Packe
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Experiment~3: per-recipe component latencies, communication and operation counts
-(each row is one $(B,\text{recipe})$ cell). ``Source'' records whether the cell is a direct
+(each row is one $(B,\mathrm{recipe})$ cell). ``Source'' records whether the cell is a direct
 measurement or derived from measured components; $^\dagger$ the $B=1$ single-candidate
 reference uses the clean OMP=16 smoke run. All directly measured cells are logged in
 \texttt{results/raw/exp3}. Deterministic predictions are in
@@ -232,10 +232,10 @@ We do not run multi-step rollout or planning under encryption and make no claim 
 The encrypted graph predicts one next latent per candidate and scores $B\le32$ one-step
 candidates in a single packed pass; this is multi-action scoring, not planning. A two-step
 rollout would require either feeding the encrypted prediction back as context (a second
-step adds a further $\ge7$ levels plus normalisation, exceeding the 28-level chain) or
+step adds a further $\ge7$ levels plus normalization, exceeding the 28-level chain) or
 client-mediated decrypt/re-encrypt between steps (which changes the threat model and makes
 the client part of the loop). Both are future work. We do not evaluate goal-conditioned
-costs, closed-loop control or action-sequence optimisation, and no results for such settings
+costs, closed-loop control or action-sequence optimization, and no results for such settings
 are reported or implied.
 
 \subsection{Threats to validity}
@@ -245,7 +245,7 @@ took 320.30~s (default) versus 196.31~s (tuned \texttt{OMP=8}) for one candidate
 is shared and latency varies with load; no GPU FHE or bootstrapping is used and no claim of
 optimized or interactive latency is made. \emph{Derived cells.} Parts of Experiment~3 (Naive
 for $B\ne2$, Reuse for $B\notin\{2,4\}$) are derived from measured components and checked
-for linearity; they are labelled ``derived'' and are not direct measurements. \emph{Model
+for linearity; they are labeled ``derived'' and are not direct measurements. \emph{Model
 and data.} The data are regenerated PushT (600 episodes), not the official HDF5 release;
 the model is a single 82{,}368-parameter snapshot selected on the same validation split used
 for reporting; there is no separate test split, no multi-seed variance and no confidence
@@ -257,4 +257,4 @@ graph is $E_\theta,A_\phi,P_\psi$ only; the teacher is offline. No multi-step, p
 malicious-security, circuit-privacy or model-privacy claims are supported by these
 experiments. The novelty claim remains subject to the audit's access limitations and
 concurrent-work risk (Section~\ref{sec:rel-gap}); the audit should be repeated before
-release.
+publication.

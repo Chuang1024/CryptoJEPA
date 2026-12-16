@@ -13,12 +13,12 @@ V-JEPA~2~\cite{assran2025vjepa2}), vision--language prediction
 action-conditioned predictor trained end-to-end from pixels. A deployed JEPA call is not
 a classifier: it runs a visual context encoder $E_\theta$, an action encoder $A_\phi$ and
 an action-conditioned predictor $P_\psi$ to map private observations $x$ and actions $a$
-to a predicted latent $\hat z=P_\psi(E_\theta(x),A_\phi(a))$; the target encoder is needed
+to a predicted latent $\hat{z}=P_\psi(E_\theta(x),A_\phi(a))$; the target encoder is needed
 only for training.
 
 This interface creates a privacy problem that encryption at rest does not solve. Visual
 observations are often sensitive (homes, clinics, factories, vehicles), actions can reveal
-proprietary control policies or user behaviour, and latent states are not innocuous:
+proprietary control policies or user behavior, and latent states are not innocuous:
 I-JEPA embeddings can be inverted to reconstruct images~\cite{yxh2025ijepainversion},
 federated LeJEPA representations have been studied for gradient-inversion
 leakage~\cite{kharoh2026jepaprivacy}, and adversarial goal images, backdoors, plan
@@ -67,7 +67,7 @@ activations, additive action conditioning, bias-free action encoding and a share
 degree-2 polynomial RMSNorm. Second, a CKKS engine and slot layout that evaluate the graph
 within a fixed level budget: a duplicated-state cyclic BSGS layout, block-sum attention
 with mask-free causal padding, a two-sided BSGS patch embedding, and a polynomial RMSNorm
-evaluated by the same polynomial in PyTorch and FHE. Third, JEPA-specific amortisation: a
+evaluated by the same polynomial in PyTorch and FHE. Third, JEPA-specific amortization: a
 client scoring several candidate action chunks against one context runs the encoder once,
 and all candidates can share one packed predictor ciphertext (Naive, Reuse and Packed
 recipes; $B\le32$).
@@ -75,7 +75,7 @@ recipes; $B\le32$).
 \paragraph{Contributions.}
 \begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
   \item \textbf{First end-to-end FHE JEPA inference (scoped).} A two-party, semi-honest
-  CKKS protocol in which the client holds $sk$ and only resizes, standardises, patchifies
+  CKKS protocol in which the client holds $sk$ and only resizes, standardizes, patchifies
   and encrypts; the server evaluates the visual context encoder, action encoder and
   action-conditioned predictor on ciphertexts and returns an encrypted latent. The target
   encoder is offline (training/evaluation only) and is not in the encrypted graph. The
@@ -120,11 +120,11 @@ training targets and reference predictions. We do not claim malicious security,
 verifiability, protection against timing or physical side channels, transport security of
 the loopback demonstration, or post-quantum security; CKKS is configured for 128-bit
 \emph{classical} security. We do not claim a $B\times$ wall-clock speedup: packing
-amortises the encoder and replaces $B$ predictor calls by one packed call, and the actual
+amortizes the encoder and replaces $B$ predictor calls by one packed call, and the actual
 speedup is measured. All performance claims are limited to the CPU OpenFHE implementation,
 which uses no bootstrapping and therefore has a hard depth ceiling of 28 levels.
 
-\paragraph{Organisation.}
+\paragraph{Organization.}
 Section~\ref{sec:related} positions \CJEPA{} against related work;
 Section~\ref{sec:background} reviews CKKS/OpenFHE, \LeWM{} and the JEPA objective;
 Section~\ref{sec:threat} states the threat model; Section~\ref{sec:tiny} describes

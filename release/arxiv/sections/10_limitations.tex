@@ -23,17 +23,17 @@ fixed random $64\times192$ Gaussian matrix (seed 2026) and rescaled by $\alpha=0
 unit RMS. This is a distillation setup, not end-to-end JEPA training from pixels. The target
 encoder is not in the FHE graph, not sent to the server and not encrypted; only the context
 encoder, action encoder and predictor are. The random projection preserves some geometry but
-is not optimised for prediction, and the teacher itself operates on upsampled 32$\times$32
+is not optimized for prediction, and the teacher itself operates on upsampled 32$\times$32
 frames. The frozen-teacher choice buys stability and removes SIGReg/EMA from the training
 graph, but it inherits teacher bias and limits the model to the teacher's representation.
-We also tried a SIGReg-regularised shared-encoder objective (closer to \LeWM{}) and an EMA
+We also tried a SIGReg-regularized shared-encoder objective (closer to \LeWM{}) and an EMA
 target encoder with a prediction-only loss; both were unstable or worse in our small setting
 and were abandoned. A full end-to-end FHE-friendly JEPA trained with its own target
 mechanism, and encrypted training, remain future work.
 
 \paragraph{Training stability and the quadratic architecture.}
 The quadratic kernel and square activations are cheap in FHE but unbounded, and training
-reflects that. The final run was budgeted for 240 epochs; validation MSE was minimised at
+reflects that. The final run was budgeted for 240 epochs; validation MSE was minimized at
 epoch 60 (0.4433, with epoch 61 tied at 0.4437), after which the run diverged abruptly
 (validation MSE $1.48\times10^{21}$ at epoch 62, first non-finite at epoch 66, NaN from
 epoch 77; 169 of 240 epochs non-finite). The alignment loss stayed bounded while validation
@@ -43,8 +43,8 @@ not evidence of stable long-horizon training. Earlier variants were more fragile
 rates $\ge1.5\times10^{-4}$ or alignment weights $\ge2$ diverged earlier, and EMA-target,
 shared-target and SIGReg variants were unstable or worse. The polynomial RMSNorm delays but
 does not eliminate the instability. Stable alternatives within the same depth budget
-(bounded or normalised polynomial attention, scale-controlled residuals, gradient/scale
-regularisation, checkpoint averaging) are future work; any change must keep the same
+(bounded or normalized polynomial attention, scale-controlled residuals, gradient/scale
+regularization, checkpoint averaging) are future work; any change must keep the same
 polynomial in PyTorch and FHE to preserve the no-approximation-gap property.
 
 \paragraph{Systems cost and scalability.}
@@ -54,17 +54,19 @@ encoder, 40.89~s predictor), with 60.83~MB uploaded and 1.05~MB downloaded; defa
 threading takes 320.30~s because it oversubscribes the container. This is far from
 interactive and not a speed claim; even plaintext \LeWM{} (4.86--9.75~ms/sample on an H20)
 is about five orders of magnitude lower. Evaluation keys are 6.0528~GB (98.1\% rotation
-keys); key generation ($\approx$3~s), serialisation (16.5~s), evaluation-key load (12.4~s)
-and server graph construction ($\approx$20--32~s) are one-time costs not amortised by
+keys); key generation (3.10~s), serialization (13.74~s; 16.5~s in the earlier standalone
+run), evaluation-key load (12.41~s) and server graph construction (32.06~s including key
+load; pure graph $\approx$20~s) are one-time costs not amortized by
 Packed. The graph consumes all 28 levels, so depth 28 is a hard ceiling: adding an encoder
-block, a second predictor step or a larger normaliser requires a new parameter/depth
+block, a second predictor step or a larger normalizer requires a new parameter/depth
 strategy (if still within 128-bit security), bootstrapping or a different architecture.
 Packing is limited to one context and $B\le32$ candidates; at $B=32$ it uses 96 of 128
 blocks and 18.75\% of slots carry unique active data. There is no cross-context or
 cross-client batching, no ciphertext compression, no hiding of $B$ in the header, and no
-amortisation of key generation or load. Memory profiling and repeated-run medians belong to
-Experiment~2/3; the current evidence is a tuned single-candidate smoke plus the slot
-simulator and cost model.
+amortization of key generation or load. Peak memory is reported only as an observed server
+RSS of about 29.1~GB during Experiment~1 and was not instrumented per request; repeated-run
+medians are not reported, so the per-operation timing breakdown and the single-candidate
+measurements remain the primary performance evidence.
 
 \paragraph{Evaluation, data and scope.}
 The data are regenerated PushT (600 episodes of 201 frames; 500/60/40 train/val/teacher
@@ -81,7 +83,7 @@ directly comparable. There is no pixel-space metric, no rollout or planning eval
 closed-loop control, no comparison to other JEPA/world-model baselines beyond
 copy/teacher/mean, and no multi-step encrypted prediction. The encrypted graph is one-step
 next-latent prediction over $B$ candidate actions---multi-action scoring, not planning. Any
-claim about encrypted rollout, goal-conditioned cost or policy optimisation is outside this
+claim about encrypted rollout, goal-conditioned cost or policy optimization is outside this
 paper's scope.
 
 \paragraph{Security scope.}
@@ -94,9 +96,9 @@ access-pattern structure; the harness's sample/dataset identifiers should be rem
 deployment. The loopback two-process demonstration has no TLS or authentication and does not
 model a network adversary. Implementation-level side channels and OpenFHE's
 constant-timeness are not audited. CKKS is approximate, the polynomial RMSNorm is not a
-global normaliser, and there is no formal range or noise bound for out-of-distribution
+global normalizer, and there is no formal range or noise bound for out-of-distribution
 inputs; correctness is measured for trained-weight inputs, not proved. The simulation
-argument is standard but not mechanised, and the novelty claim is subject to the audit's
+argument is standard but not mechanized, and the novelty claim is subject to the audit's
 access limitations and concurrent-work risk.
 
 \paragraph{Future work.}
@@ -119,4 +121,4 @@ official release on sufficient storage, a held-out test split, multi-seed varian
 pixel-space/rollout/planning baselines, other JEPA-family models, and a systematic study of
 FHE-friendly 1/2/3-block variants at equal depth. Any of these must preserve the
 no-approximation-gap property and re-validate the 128-bit parameter set and the novelty
-audit before release.
+audit before publication.
