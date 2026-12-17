@@ -166,7 +166,10 @@ The results support the following narrow statements:
   `data/action_dependence/{pilot,formal}_raw/raw_test.npz` (+ manifest/collection log).
   Regenerate with `collect_test_set.py` (or `run_all.py`).
 - `中文结论.md` — short Chinese conclusion for the author.
-- `paper_patch/` — proposed English LaTeX diff and insertion map (paper not edited/pushed).
+- `paper_patch/` — `action_control_paper.diff` (10-file unified diff), `INSERTION_MAP.md`
+  (hunk-by-hunk Overleaf placement) and `preview_action_control.pdf` (39 pp). Prepared on
+  a local paper branch/worktree only; the online Overleaf draft and GitHub `main` were
+  **not** modified or pushed.
 
 ## Reproduction
 
