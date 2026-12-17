@@ -1,0 +1,226 @@
+{
+  "repo": "D:\\DSH\\JEPA\\CryptoJEPA",
+  "repo_branch": "exp-action-dependence",
+  "frozen_artifacts": {
+    "configs/tiny.yaml": {
+      "sha256": "b12db6b5bd723c90d22a6e69faaf6f27ae9290850f17ef38358d5cae98b79b9b"
+    },
+    "runs/tiny/best.pt": {
+      "sha256": "f7274bad52f3a20f7dc704bd2428dd8aab0e6dcece7119297f5c00c0ad021b36",
+      "bytes": 342259,
+      "epoch": 60,
+      "align_weight": 1.0
+    },
+    "data/pusht_stats.json": {
+      "sha256": "407f9db34272fce897bad872fa1ce9d836034697133cf322be8ad8749cdf9dcb"
+    },
+    "runs/tiny/fhe_eval_samples.npz": {
+      "sha256": "cf470c7e7ee1a65a5af4659610068242c81e8efd0ade133eedb01c888440f06e"
+    },
+    "runs/tiny/fhe_weights.npz": {
+      "sha256": "28756f2495ee28efa46b5a2844ff53086c4ac5c8fc9057fbb4d98fec93119e78"
+    },
+    "external/lewm-hf/weights.pt": {
+      "sha256": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607",
+      "bytes": 72290721
+    }
+  },
+  "checkpoint_config_vs_configs_tiny_yaml": {
+    "architecture_differences": {
+      "model.attention": {
+        "configs_tiny_yaml": "quadratic",
+        "ckpt_cfg": "poly_quadratic"
+      },
+      "model.norm": {
+        "configs_tiny_yaml": "poly_rmsnorm",
+        "ckpt_cfg": "none"
+      }
+    },
+    "note": "best.pt embeds a legacy training-config block (target_encoder=ema, sigreg, lr=1e-3, epochs=30); the deployed architecture fields match configs/tiny.yaml exactly, and train_distill.py does not use those legacy training fields. See runs/tiny/config.yaml note in paper App. A. Model is loaded from configs/tiny.yaml with a strict state-dict load.",
+    "legacy_training_fields": {
+      "model.target_encoder": {
+        "configs_tiny_yaml": "frozen_lewm",
+        "ckpt_cfg": "ema"
+      },
+      "loss.sigreg_weight": {
+        "configs_tiny_yaml": 0.0,
+        "ckpt_cfg": 0.09
+      },
+      "train.lr": {
+        "configs_tiny_yaml": 0.0001,
+        "ckpt_cfg": 0.001
+      },
+      "train.epochs": {
+        "configs_tiny_yaml": 240,
+        "ckpt_cfg": 30
+      },
+      "train.weight_decay": {
+        "configs_tiny_yaml": 0.02,
+        "ckpt_cfg": 0.01
+      },
+      "align_weight": {
+        "configs_tiny_yaml": 1.0,
+        "ckpt_cfg": "absent (legacy loss block)",
+        "ckpt_top_level": 1.0
+      }
+    },
+    "checkpoint_state_dict": "best.pt['model'] has no target_encoder.* keys (train_distill.py sets model.target_encoder=None before checkpointing); loaded strictly after the same setting."
+  },
+  "student_reproduction_on_16_fhe_samples": {
+    "ref_pred_max_abs_diff": 2.384185791015625e-06,
+    "z_ctx_last_max_abs_diff": 1.5497207641601562e-06,
+    "pred_mse_vs_z_target": {
+      "mse": 0.3708760142326355,
+      "rel_l2": 0.5865758657455444,
+      "cosine": 0.7588561773300171,
+      "max_abs": 2.3805291652679443
+    },
+    "context_copy_mse_vs_z_target": {
+      "mse": 0.495663583278656,
+      "rel_l2": 0.6814332604408264,
+      "cosine": 0.697866678237915,
+      "max_abs": 2.489882707595825
+    },
+    "stored_teacher_pred_mse_vs_z_target": {
+      "mse": 0.12883512675762177,
+      "rel_l2": 0.31253141164779663,
+      "cosine": 0.9211522936820984,
+      "max_abs": 1.884981393814087
+    },
+    "z_target_rms": 1.0102870464324951
+  },
+  "export_vs_fhe_weights": {
+    "keys_equal": true,
+    "missing_in_fhe": [],
+    "extra_in_fhe": [],
+    "max_abs_diff": 0.0,
+    "per_key_max_abs_diff": {
+      "act.W1": 0.0,
+      "act.W2": 0.0,
+      "enc.W_pe": 0.0,
+      "enc.W_proj": 0.0,
+      "enc.b_pe": 0.0,
+      "enc.b_proj": 0.0,
+      "enc.block0.W1": 0.0,
+      "enc.block0.W2": 0.0,
+      "enc.block0.Wk": 0.0,
+      "enc.block0.Wq": 0.0,
+      "enc.block0.Wvf": 0.0,
+      "enc.block0.b1": 0.0,
+      "enc.block0.b2": 0.0,
+      "enc.block0.bk": 0.0,
+      "enc.block0.bo": 0.0,
+      "enc.block0.bq": 0.0,
+      "enc.block0.bvf": 0.0,
+      "enc.cls": 0.0,
+      "enc.pos": 0.0,
+      "meta.action_chunk": 0.0,
+      "meta.dim": 0.0,
+      "meta.history": 0.0,
+      "meta.image_size": 0.0,
+      "meta.patch_size": 0.0,
+      "pred.Wa": 0.0,
+      "pred.Wout": 0.0,
+      "pred.Wz": 0.0,
+      "pred.block0.W1": 0.0,
+      "pred.block0.W2": 0.0,
+      "pred.block0.Wk": 0.0,
+      "pred.block0.Wq": 0.0,
+      "pred.block0.Wvf": 0.0,
+      "pred.block0.b1": 0.0,
+      "pred.block0.b2": 0.0,
+      "pred.block0.bk": 0.0,
+      "pred.block0.bo": 0.0,
+      "pred.block0.bq": 0.0,
+      "pred.block0.bvf": 0.0,
+      "pred.bout": 0.0,
+      "pred.bu": 0.0
+    },
+    "exact_match_1e-12": true
+  },
+  "teacher_projection_alpha_check": {
+    "projection_seed": 2026,
+    "projection_shape": [
+      64,
+      192
+    ],
+    "projection_sha256": "149639ff44b2896c3d4bc008a2aa83906419a012f29870f6a326ab158a54ef52",
+    "alpha_recorded": 0.9912,
+    "alpha_estimated_from_stored_teacher_pred": 0.9911870812587594,
+    "alpha_relative_diff_vs_recorded": 1.3033435472701595e-05,
+    "teacher_pred_recon_max_abs_diff_using_0.9912": 0.0030982792377471924,
+    "teacher_pred_recon_mse_using_0.9912": 4.502844888065738e-07,
+    "teacher_pred_recon_relative_l2_using_0.9912": 0.000652699323836714,
+    "projection_std_expected": 0.07216878364870323,
+    "projection_std_observed": 0.0724330022931099
+  },
+  "source_provenance": {
+    "stats_source": "regenerated with stable-worldmodel swm/PushT-v1 + WeakPolicy(dist_constraint=100) using World.collect",
+    "stats_seed": 3072,
+    "stats_episodes": 600,
+    "stats_val_episode_ids": [
+      3,
+      13,
+      23,
+      33,
+      43,
+      53,
+      63,
+      73,
+      83,
+      93,
+      103,
+      113,
+      123,
+      133,
+      143,
+      153,
+      163,
+      173,
+      183,
+      193,
+      203,
+      213,
+      223,
+      233,
+      243,
+      253,
+      263,
+      273,
+      283,
+      293,
+      303,
+      313,
+      323,
+      333,
+      343,
+      353,
+      363,
+      373,
+      383,
+      393,
+      403,
+      413,
+      423,
+      433,
+      443,
+      453,
+      463,
+      473,
+      483,
+      493,
+      503,
+      513,
+      523,
+      533,
+      543,
+      553,
+      563,
+      573,
+      583,
+      593
+    ],
+    "alpha_source": "scripts/build_targets.py: alpha = sqrt(mean(train_latents**2)) over the 30k train windows; recorded as 0.9912 in research/model_analysis.md, docs/design.md, .private/FACTS.md, and paper Table 2/\u00a75.3. Exact float not stored in tracked artifacts; 0.9912 is the frozen recorded value.",
+    "projection_source": "scripts/build_targets.py: np.random.default_rng(2026).normal(0, 1/sqrt(192), (64,192)); projection SHA recorded above."
+  }
+}

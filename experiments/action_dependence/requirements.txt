@@ -1,0 +1,19 @@
+# Experiment environment for experiments/action_dependence (CPU-only; no OpenFHE/GPU).
+# Python 3.13.5 (Windows), PyTorch 2.8.0+cpu, torchvision 0.23.0+cpu.
+# PyTorch CPU wheels: pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+numpy==2.3.3
+torch==2.8.0
+torchvision==0.23.0
+gymnasium==1.4.0
+pygame==2.6.1
+pymunk==7.4.0
+shapely==2.2.0
+opencv-python-headless==5.1.0.95
+einops==0.8.2
+PyYAML==6.0.5
+tqdm==4.70.2
+# Gymnasium dependencies actually used: cloudpickle==3.1.3, farama-notifications==0.0.6,
+# typing-extensions>=4.12; pymunk needs cffi>=1.17.1; pygame needs colorama on Windows.
+# Simulator: clone https://github.com/galilai-group/stable-worldmodel.git at commit
+# 21446f1ede6d5284e981bd7b47f432b994e6d812 (shallow clone OK) and set --stablewm-path /
+# the STABLEWM constant in collect_test_set.py; no pip install of stable-worldmodel is needed.

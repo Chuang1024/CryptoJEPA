@@ -1,0 +1,178 @@
+{
+  "primary_note": "Primary = pre-registered episode-level mean Delta with paired bootstrap CI (summary.json). The items below are exploratory robustness summaries; no episode is excluded from the primary result.",
+  "n_episodes": 8,
+  "primary": {
+    "delta_episode_mean": 0.0005137845873832703,
+    "delta_episode_mean_ci95": -0.003352460917085409,
+    "delta_episode_mean_ci95_high": 0.004110008478164673,
+    "episode_std": 0.0058356486446615894,
+    "episode_median": 0.0017914772033691406,
+    "frac_episodes_delta_positive": 0.625,
+    "n_positive": 5,
+    "sign_test_two_sided_p": 0.7265625,
+    "pareto": "one episode accounts for the negative mean; see outlier_sensitivity"
+  },
+  "robustness": {
+    "median_delta": {
+      "estimate": 0.0017914772033691406,
+      "ci95": [
+        -0.007327854633331299,
+        0.006304740905761719
+      ],
+      "se": 0.0028738699349977427
+    },
+    "trimmed_mean_5pct": {
+      "estimate": 0.0005137845873832703,
+      "ci95": [
+        -0.003352460917085409,
+        0.004110008478164673
+      ],
+      "se": 0.0019279349391170184
+    },
+    "trimmed_mean_10pct": {
+      "estimate": 0.0005137845873832703,
+      "ci95": [
+        -0.003352460917085409,
+        0.004110008478164673
+      ],
+      "se": 0.0019279349391170184
+    },
+    "winsorized_mean_5pct": {
+      "estimate": 0.0005745589733123779,
+      "ci95": [
+        -0.003663156181573868,
+        0.004698377102613449
+      ],
+      "se": 0.0022388155991923536
+    },
+    "frac_windows_A_better_mean": 0.55,
+    "frac_windows_A_better_median": 0.55
+  },
+  "outlier_sensitivity": {
+    "most_negative_episode": {
+      "episode_index": "0",
+      "reset_seed": "9900",
+      "delta": -0.008323490619659424,
+      "mse_A": 0.5560290813446045,
+      "mse_B": 0.5477055907249451,
+      "mse_copy": 0.6089745163917542,
+      "pred_AB_mse": 0.0027008194010704756,
+      "frac_windows_A_better": 0.45
+    },
+    "mean_delta_excluding_worst_episode": 0.001776252474103655,
+    "mean_delta_excluding_worst_episode_ci95": [
+      -0.0018895864486694336,
+      0.004931603159223284
+    ],
+    "n_episodes_excluding_worst": 7,
+    "share_of_total_delta_mass_from_worst_episode": -2.025043866645398,
+    "most_positive_episode": {
+      "episode_index": "5",
+      "reset_seed": "9905",
+      "delta": 0.006814181804656982,
+      "mse_A": 0.3590613603591919,
+      "mse_B": 0.3658755421638489
+    },
+    "most_negative_window": {
+      "window_index": "17",
+      "episode_index": "0",
+      "reset_seed": "9900",
+      "t0": "170",
+      "mse_A": 0.7994393110275269,
+      "mse_B_mean": 0.7330604791641235,
+      "delta_mean": -0.06637883186340332,
+      "mse_copy": 0.9063715934753418,
+      "pred_AB_mse_mean": 0.004674400202929974
+    },
+    "most_positive_window": {
+      "window_index": "88",
+      "episode_index": "4",
+      "reset_seed": "9904",
+      "t0": "80",
+      "mse_A": 0.2631309926509857,
+      "mse_B_mean": 0.3343307375907898,
+      "delta_mean": 0.07119974493980408
+    }
+  },
+  "per_window_delta_quantiles": {
+    "0": -0.06637883186340332,
+    "1": -0.04526987910270691,
+    "5": -0.0206698477268219,
+    "10": -0.013775736093521118,
+    "25": -0.005890369415283203,
+    "50": 0.0005169808864593506,
+    "75": 0.007233388721942902,
+    "90": 0.01516846418380737,
+    "95": 0.023930160701274836,
+    "99": 0.0522334891557693,
+    "100": 0.07119974493980408
+  },
+  "per_window_summary": {
+    "n_windows": 160,
+    "mse_A_mean": 0.4752697229618207,
+    "mse_B_mean": 0.4757835051044822,
+    "delta_mean_window_level": 0.0005137821426615119,
+    "n_windows_mse_A_gt_2": 0,
+    "n_windows_mse_A_gt_5": 0,
+    "frac_windows_A_better_than_B_mean": 0.55
+  },
+  "prediction_difference": {
+    "mean": {
+      "pred_AB_mse": 0.003046114492462948,
+      "pred_AB_l2": 0.4051629304885864,
+      "pred_AB_cosine": 0.9967833831906319
+    },
+    "median": {
+      "pred_AB_mse": 0.0028646759456023574,
+      "pred_AB_l2": 0.3885039687156677,
+      "pred_AB_cosine": 0.9972208738327026
+    },
+    "excluding_worst_episode_mean": {
+      "pred_AB_mse": 0.0030954423626618727,
+      "pred_AB_l2": 0.4088473618030548,
+      "pred_AB_cosine": 0.9966931853975568
+    },
+    "ratio_predAB_mse_to_mse_A": 0.0064092332512371685,
+    "ratio_predAB_mse_to_mse_A_median_episode": 0.006294715304496913,
+    "corr_episode_predAB_mse_vs_delta": 0.35831625848787024
+  },
+  "accuracy_reference": {
+    "mse_A": {
+      "mean": 0.47526971995830536,
+      "median": 0.48480741679668427
+    },
+    "mse_B": {
+      "mean": 0.47578350454568863,
+      "median": 0.4863372892141342
+    },
+    "mse_copy": {
+      "mean": 0.5818471200764179,
+      "median": 0.6029807031154633
+    },
+    "mse_A_minus_copy": {
+      "mean": -0.10657740011811256,
+      "ci95": -0.13395702093839645,
+      "ci95_high": -0.08101893588900566
+    },
+    "frac_episodes_A_better_than_copy": 1.0,
+    "frac_windows_A_better_than_copy": 0.9125
+  },
+  "teacher_positive_control": {
+    "mse_A_teacher_predictor": 0.1477208537980914,
+    "mse_B_teacher_predictor": 0.2335006259381771,
+    "delta_teacher": 0.0857797721400857,
+    "delta_teacher_ci95": [
+      0.06800583098083735,
+      0.10383997967001048
+    ],
+    "frac_episodes_teacher_delta_positive": 1.0,
+    "elapsed_s": 13.6,
+    "note": "frozen LeWM predictor (same target space), true vs donor next-action chunk; positive-control/alignment check, not the primary student result"
+  },
+  "target_rms": {
+    "target_rms_mean": 0.9904670119285583,
+    "target_rms_per_window_min": 0.5298991799354553,
+    "target_rms_per_window_max": 1.2404192686080933,
+    "per_episode_target_rms_mean": 0.9895114302635193
+  }
+}

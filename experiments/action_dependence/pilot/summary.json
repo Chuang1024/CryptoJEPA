@@ -1,0 +1,287 @@
+{
+  "name": "pilot",
+  "config": {
+    "name": "pilot",
+    "env": "swm/PushT-v1",
+    "image_shape": [
+      224,
+      224
+    ],
+    "max_steps": 200,
+    "frameskip": 5,
+    "base_seed": 9900,
+    "episodes": 8,
+    "num_envs": 4,
+    "policy": {
+      "type": "WeakPolicy",
+      "dist_constraint": 100,
+      "seed": 424242
+    },
+    "original_seed_range": [
+      3072,
+      3671
+    ],
+    "window": {
+      "stride": 10,
+      "start": 0,
+      "history_frames": 2
+    },
+    "target": {
+      "projection_seed": 2026,
+      "alpha": 0.9912,
+      "batch_size": 32
+    },
+    "permutations": {
+      "num": 10,
+      "seeds": [
+        20261201,
+        20261202,
+        20261203,
+        20261204,
+        20261205,
+        20261206,
+        20261207,
+        20261208,
+        20261209,
+        20261210
+      ]
+    },
+    "bootstrap": {
+      "resamples": 20000,
+      "seed": 20261217
+    },
+    "frozen": {
+      "configs/tiny.yaml": "b12db6b5bd723c90d22a6e69faaf6f27ae9290850f17ef38358d5cae98b79b9b",
+      "runs/tiny/best.pt": "f7274bad52f3a20f7dc704bd2428dd8aab0e6dcece7119297f5c00c0ad021b36",
+      "data/pusht_stats.json": "407f9db34272fce897bad872fa1ce9d836034697133cf322be8ad8749cdf9dcb",
+      "external/lewm-hf/weights.pt": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607",
+      "checkpoint_epoch": 60
+    },
+    "threads": 8,
+    "note": "Pilot only: validate dimensions, time alignment and metrics. Not part of the formal test; formal test uses a disjoint base seed and does not include pilot episodes."
+  },
+  "counts": {
+    "episodes_generated": 8,
+    "episodes_included": 8,
+    "episodes_excluded": 0,
+    "excluded_reason": "none",
+    "windows": 160,
+    "windows_per_episode_mean": 20.0,
+    "windows_per_episode_min": 20,
+    "windows_per_episode_max": 20,
+    "skipped_windows": {},
+    "permutations": 10,
+    "donor_chunks_total": 1600,
+    "donor_same_episode_violations": 0,
+    "donor_identical_action_chunks": 0
+  },
+  "seeds": {
+    "test_base_seed": 9900,
+    "test_episode_seeds": [
+      9900,
+      9901,
+      9902,
+      9903,
+      9904,
+      9905,
+      9906,
+      9907
+    ],
+    "policy_seed": 424242,
+    "permutation_seeds": [
+      20261201,
+      20261202,
+      20261203,
+      20261204,
+      20261205,
+      20261206,
+      20261207,
+      20261208,
+      20261209,
+      20261210
+    ],
+    "bootstrap_seed": 20261217,
+    "bootstrap_resamples": 20000,
+    "target_projection_seed": 2026
+  },
+  "frozen_artifacts": {
+    "sha256": {
+      "configs/tiny.yaml": "b12db6b5bd723c90d22a6e69faaf6f27ae9290850f17ef38358d5cae98b79b9b",
+      "runs/tiny/best.pt": "f7274bad52f3a20f7dc704bd2428dd8aab0e6dcece7119297f5c00c0ad021b36",
+      "data/pusht_stats.json": "407f9db34272fce897bad872fa1ce9d836034697133cf322be8ad8749cdf9dcb",
+      "external/lewm-hf/weights.pt": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607"
+    },
+    "alpha": 0.9912,
+    "projection_sha256": "149639ff44b2896c3d4bc008a2aa83906419a012f29870f6a326ab158a54ef52",
+    "checkpoint_epoch": 60,
+    "fhe_eval_samples_reproduction": "see artifact_verification.json",
+    "target_space": "unit-RMS 64-d projection of frozen official LeWM (ViT-tiny) latent of 32x32 frame upsampled to 224x224; alpha=0.9912 frozen, never refit on test",
+    "note": "final test target latents are produced only from the new test episodes; no test statistic is used to fit projection or alpha"
+  },
+  "test_set_diagnostics": {
+    "collection_log": "collection_log.json in raw dir",
+    "target_rms_mean": 0.9904670119285583,
+    "target_rms_per_window_min": 0.5298991799354553,
+    "target_rms_per_window_max": 1.2404192686080933,
+    "per_episode_target_rms_mean": 0.9895114302635193,
+    "collection": {
+      "seed_range": [
+        9900,
+        9907
+      ],
+      "episode_seeds": [
+        9900,
+        9901,
+        9902,
+        9903,
+        9904,
+        9905,
+        9906,
+        9907
+      ],
+      "successes": 0,
+      "truncations": 8,
+      "action_stats_raw": {
+        "raw_mean": [
+          0.000565,
+          0.013646
+        ],
+        "raw_std": [
+          0.503408,
+          0.485865
+        ],
+        "min": -1.0,
+        "max": 1.0
+      },
+      "pixel_stats_0_255": {
+        "mean_0_255": [
+          245.734,
+          248.807,
+          247.187
+        ],
+        "std_0_255": [
+          27.17,
+          18.495,
+          22.001
+        ],
+        "min": 65,
+        "max": 255
+      },
+      "wall_time_s": 11.1
+    }
+  },
+  "metrics": {
+    "delta": {
+      "episode_mean": 0.0005137845873832703,
+      "ci95_low": -0.003352460917085409,
+      "ci95_high": 0.004110008478164673,
+      "bootstrap_se": 0.0019279349391170184,
+      "episode_std": 0.0058356486446615894,
+      "episode_min": -0.008323490619659424,
+      "episode_max": 0.006814181804656982,
+      "n_episodes": 8,
+      "frac_episodes_positive": 0.625,
+      "ci_excludes_zero": false,
+      "ci_above_zero": false,
+      "frac_windows_A_better_overall": 0.55
+    },
+    "mse_A": {
+      "episode_mean": 0.47526971995830536,
+      "ci95_low": 0.41515493132174014,
+      "ci95_high": 0.5360717047937213,
+      "bootstrap_se": 0.031099675311468955,
+      "episode_std": 0.0939738758186389,
+      "episode_min": 0.3590613603591919,
+      "episode_max": 0.6249438524246216,
+      "n_episodes": 8
+    },
+    "mse_B": {
+      "episode_mean": 0.47578350454568863,
+      "ci95_low": 0.41831670328974724,
+      "ci95_high": 0.5337669396772976,
+      "bootstrap_se": 0.029862415871836055,
+      "episode_std": 0.09024412514943832,
+      "episode_min": 0.3658755421638489,
+      "episode_max": 0.6176159977912903,
+      "n_episodes": 8
+    },
+    "mse_copy": {
+      "episode_mean": 0.5818471200764179,
+      "ci95_low": 0.5165341387502849,
+      "ci95_high": 0.6484471186995506,
+      "bootstrap_se": 0.03350599813531146,
+      "episode_std": 0.10113539224184039,
+      "episode_min": 0.4456217885017395,
+      "episode_max": 0.7439888119697571,
+      "n_episodes": 8
+    },
+    "pred_AB_mse": {
+      "episode_mean": 0.003046114492462948,
+      "ci95_low": 0.0026280084857717156,
+      "ci95_high": 0.003536410057859029,
+      "bootstrap_se": 0.00023451987675291255,
+      "episode_std": 0.0007121222201267719,
+      "episode_min": 0.0023749442771077156,
+      "episode_max": 0.004359293729066849,
+      "n_episodes": 8
+    },
+    "pred_AB_l2": {
+      "episode_mean": 0.4051629304885864,
+      "ci95_low": 0.3799450533464551,
+      "ci95_high": 0.43449409306049347,
+      "bootstrap_se": 0.01401687126398123,
+      "episode_std": 0.042586609863006664,
+      "episode_min": 0.3656309247016907,
+      "episode_max": 0.4766279458999634,
+      "n_episodes": 8
+    },
+    "pred_AB_cosine": {
+      "episode_mean": 0.9967833831906319,
+      "ci95_low": 0.9958447813987732,
+      "ci95_high": 0.9974959716200829,
+      "bootstrap_se": 0.0004336355233893129,
+      "episode_std": 0.0013133630436413704,
+      "episode_min": 0.9939520955085754,
+      "episode_max": 0.9979324340820312,
+      "n_episodes": 8
+    },
+    "frac_windows_A_better": {
+      "episode_mean": 0.55,
+      "ci95_low": 0.4625,
+      "ci95_high": 0.63125,
+      "bootstrap_se": 0.04355706700300532,
+      "episode_std": 0.13093073414159542,
+      "episode_min": 0.35,
+      "episode_max": 0.7,
+      "n_episodes": 8
+    },
+    "mse_A_minus_copy": {
+      "episode_mean": -0.10657740011811256,
+      "ci95_low": -0.13395702093839645,
+      "ci95_high": -0.08101893588900566,
+      "bootstrap_se": 0.013628517367679597,
+      "episode_std": 0.041147371486369495,
+      "episode_min": -0.17239445447921753,
+      "episode_max": -0.05294543504714966,
+      "n_episodes": 8
+    }
+  },
+  "primary_effect": "Delta = MSE(B) - MSE(A); positive = true next action gives lower next-latent MSE than a complete donor action chunk from another test episode. Both A and B are compared against the same observed future target z(x2); B is NOT a counterfactual future.",
+  "pairing": "Episodes are the resampling unit; the same resampled episodes are used for A, B, Delta and prediction-difference metrics. Episode-level values are means over that episode's windows and all permutations.",
+  "teacher_baseline": {
+    "mse_A_teacher_predictor": 0.1477208537980914,
+    "mse_B_teacher_predictor": 0.2335006259381771,
+    "delta_teacher": 0.0857797721400857,
+    "delta_teacher_ci95": [
+      0.06800583098083735,
+      0.10383997967001048
+    ],
+    "frac_episodes_teacher_delta_positive": 1.0,
+    "elapsed_s": 13.6,
+    "note": "frozen LeWM predictor (same target space), true vs donor next-action chunk; positive-control/alignment check, not the primary student result"
+  },
+  "timing_s": {
+    "window_and_target": null,
+    "total_elapsed": 21.2
+  }
+}

@@ -1,0 +1,550 @@
++ D:\DSH\JEPA\.work\venv_action\Scripts\python.exe D:\DSH\JEPA\CryptoJEPA\experiments\action_dependence\verify_artifacts.py
+{
+  "repo": "D:\\DSH\\JEPA\\CryptoJEPA",
+  "repo_branch": "exp-action-dependence",
+  "frozen_artifacts": {
+    "configs/tiny.yaml": {
+      "sha256": "b12db6b5bd723c90d22a6e69faaf6f27ae9290850f17ef38358d5cae98b79b9b"
+    },
+    "runs/tiny/best.pt": {
+      "sha256": "f7274bad52f3a20f7dc704bd2428dd8aab0e6dcece7119297f5c00c0ad021b36",
+      "bytes": 342259,
+      "epoch": 60,
+      "align_weight": 1.0
+    },
+    "data/pusht_stats.json": {
+      "sha256": "407f9db34272fce897bad872fa1ce9d836034697133cf322be8ad8749cdf9dcb"
+    },
+    "runs/tiny/fhe_eval_samples.npz": {
+      "sha256": "cf470c7e7ee1a65a5af4659610068242c81e8efd0ade133eedb01c888440f06e"
+    },
+    "runs/tiny/fhe_weights.npz": {
+      "sha256": "28756f2495ee28efa46b5a2844ff53086c4ac5c8fc9057fbb4d98fec93119e78"
+    },
+    "external/lewm-hf/weights.pt": {
+      "sha256": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607",
+      "bytes": 72290721
+    }
+  },
+  "checkpoint_config_vs_configs_tiny_yaml": {
+    "architecture_differences": {
+      "model.attention": {
+        "configs_tiny_yaml": "quadratic",
+        "ckpt_cfg": "poly_quadratic"
+      },
+      "model.norm": {
+        "configs_tiny_yaml": "poly_rmsnorm",
+        "ckpt_cfg": "none"
+      }
+    },
+    "note": "best.pt embeds a legacy training-config block (target_encoder=ema, sigreg, lr=1e-3, epochs=30); the deployed architecture fields match configs/tiny.yaml exactly, and train_distill.py does not use those legacy training fields. See runs/tiny/config.yaml note in paper App. A. Model is loaded from configs/tiny.yaml with a strict state-dict load.",
+    "legacy_training_fields": {
+      "model.target_encoder": {
+        "configs_tiny_yaml": "frozen_lewm",
+        "ckpt_cfg": "ema"
+      },
+      "loss.sigreg_weight": {
+        "configs_tiny_yaml": 0.0,
+        "ckpt_cfg": 0.09
+      },
+      "train.lr": {
+        "configs_tiny_yaml": 0.0001,
+        "ckpt_cfg": 0.001
+      },
+      "train.epochs": {
+        "configs_tiny_yaml": 240,
+        "ckpt_cfg": 30
+      },
+      "train.weight_decay": {
+        "configs_tiny_yaml": 0.02,
+        "ckpt_cfg": 0.01
+      },
+      "align_weight": {
+        "configs_tiny_yaml": 1.0,
+        "ckpt_cfg": "absent (legacy loss block)",
+        "ckpt_top_level": 1.0
+      }
+    },
+    "checkpoint_state_dict": "best.pt['model'] has no target_encoder.* keys (train_distill.py sets model.target_encoder=None before checkpointing); loaded strictly after the same setting."
+  },
+  "student_reproduction_on_16_fhe_samples": {
+    "ref_pred_max_abs_diff": 2.384185791015625e-06,
+    "z_ctx_last_max_abs_diff": 1.5497207641601562e-06,
+    "pred_mse_vs_z_target": {
+      "mse": 0.3708760142326355,
+      "rel_l2": 0.5865758657455444,
+      "cosine": 0.7588561773300171,
+      "max_abs": 2.3805291652679443
+    },
+    "context_copy_mse_vs_z_target": {
+      "mse": 0.495663583278656,
+      "rel_l2": 0.6814332604408264,
+      "cosine": 0.697866678237915,
+      "max_abs": 2.489882707595825
+    },
+    "stored_teacher_pred_mse_vs_z_target": {
+      "mse": 0.12883512675762177,
+      "rel_l2": 0.31253141164779663,
+      "cosine": 0.9211522936820984,
+      "max_abs": 1.884981393814087
+    },
+    "z_target_rms": 1.0102870464324951
+  },
+  "export_vs_fhe_weights": {
+    "keys_equal": true,
+    "missing_in_fhe": [],
+    "extra_in_fhe": [],
+    "max_abs_diff": 0.0,
+    "per_key_max_abs_diff": {
+      "act.W1": 0.0,
+      "act.W2": 0.0,
+      "enc.W_pe": 0.0,
+      "enc.W_proj": 0.0,
+      "enc.b_pe": 0.0,
+      "enc.b_proj": 0.0,
+      "enc.block0.W1": 0.0,
+      "enc.block0.W2": 0.0,
+      "enc.block0.Wk": 0.0,
+      "enc.block0.Wq": 0.0,
+      "enc.block0.Wvf": 0.0,
+      "enc.block0.b1": 0.0,
+      "enc.block0.b2": 0.0,
+      "enc.block0.bk": 0.0,
+      "enc.block0.bo": 0.0,
+      "enc.block0.bq": 0.0,
+      "enc.block0.bvf": 0.0,
+      "enc.cls": 0.0,
+      "enc.pos": 0.0,
+      "meta.action_chunk": 0.0,
+      "meta.dim": 0.0,
+      "meta.history": 0.0,
+      "meta.image_size": 0.0,
+      "meta.patch_size": 0.0,
+      "pred.Wa": 0.0,
+      "pred.Wout": 0.0,
+      "pred.Wz": 0.0,
+      "pred.block0.W1": 0.0,
+      "pred.block0.W2": 0.0,
+      "pred.block0.Wk": 0.0,
+      "pred.block0.Wq": 0.0,
+      "pred.block0.Wvf": 0.0,
+      "pred.block0.b1": 0.0,
+      "pred.block0.b2": 0.0,
+      "pred.block0.bk": 0.0,
+      "pred.block0.bo": 0.0,
+      "pred.block0.bq": 0.0,
+      "pred.block0.bvf": 0.0,
+      "pred.bout": 0.0,
+      "pred.bu": 0.0
+    },
+    "exact_match_1e-12": true
+  },
+  "teacher_projection_alpha_check": {
+    "projection_seed": 2026,
+    "projection_shape": [
+      64,
+      192
+    ],
+    "projection_sha256": "149639ff44b2896c3d4bc008a2aa83906419a012f29870f6a326ab158a54ef52",
+    "alpha_recorded": 0.9912,
+    "alpha_estimated_from_stored_teacher_pred": 0.9911870812587594,
+    "alpha_relative_diff_vs_recorded": 1.3033435472701595e-05,
+    "teacher_pred_recon_max_abs_diff_using_0.9912": 0.0030982792377471924,
+    "teacher_pred_recon_mse_using_0.9912": 4.502844888065738e-07,
+    "teacher_pred_recon_relative_l2_using_0.9912": 0.000652699323836714,
+    "projection_std_expected": 0.07216878364870323,
+    "projection_std_observed": 0.0724330022931099
+  },
+  "source_provenance": {
+    "stats_source": "regenerated with stable-worldmodel swm/PushT-v1 + WeakPolicy(dist_constraint=100) using World.collect",
+    "stats_seed": 3072,
+    "stats_episodes": 600,
+    "stats_val_episode_ids": [
+      3,
+      13,
+      23,
+      33,
+      43,
+      53,
+      63,
+      73,
+      83,
+      93,
+      103,
+      113,
+      123,
+      133,
+      143,
+      153,
+      163,
+      173,
+      183,
+      193,
+      203,
+      213,
+      223,
+      233,
+      243,
+      253,
+      263,
+      273,
+      283,
+      293,
+      303,
+      313,
+      323,
+      333,
+      343,
+      353,
+      363,
+      373,
+      383,
+      393,
+      403,
+      413,
+      423,
+      433,
+      443,
+      453,
+      463,
+      473,
+      483,
+      493,
+      503,
+      513,
+      523,
+      533,
+      543,
+      553,
+      563,
+      573,
+      583,
+      593
+    ],
+    "alpha_source": "scripts/build_targets.py: alpha = sqrt(mean(train_latents**2)) over the 30k train windows; recorded as 0.9912 in research/model_analysis.md, docs/design.md, .private/FACTS.md, and paper Table 2/\u00a75.3. Exact float not stored in tracked artifacts; 0.9912 is the frozen recorded value.",
+    "projection_source": "scripts/build_targets.py: np.random.default_rng(2026).normal(0, 1/sqrt(192), (64,192)); projection SHA recorded above."
+  }
+}
++ D:\DSH\JEPA\.work\venv_action\Scripts\python.exe D:\DSH\JEPA\CryptoJEPA\experiments\action_dependence\run_action_control.py --config experiments\action_dependence\configs\pilot.json --raw-dir D:\DSH\JEPA\CryptoJEPA\data\action_dependence\pilot_raw --out-dir D:\DSH\JEPA\CryptoJEPA\experiments\action_dependence\pilot --teacher-baseline
+[windows] episodes included=8 excluded=0 windows=160 skipped={}
+[target] encoded 160 target frames in 6.0s
+[student] A predictions in 0.0s
+[donor] perm 1/10 seed=20261201 done (0.1s)
+[donor] perm 2/10 seed=20261202 done (0.1s)
+[donor] perm 3/10 seed=20261203 done (0.2s)
+[donor] perm 4/10 seed=20261204 done (0.3s)
+[donor] perm 5/10 seed=20261205 done (0.3s)
+[donor] perm 6/10 seed=20261206 done (0.3s)
+[donor] perm 7/10 seed=20261207 done (0.4s)
+[donor] perm 8/10 seed=20261208 done (0.4s)
+[donor] perm 9/10 seed=20261209 done (0.4s)
+[donor] perm 10/10 seed=20261210 done (0.5s)
+[teacher] baseline {'mse_A_teacher_predictor': 0.1477208537980914, 'mse_B_teacher_predictor': 0.2335006259381771, 'delta_teacher': 0.0857797721400857, 'delta_teacher_ci95': [0.06800583098083735, 0.10383997967001048], 'frac_episodes_teacher_delta_positive': 1.0, 'elapsed_s': 13.6, 'note': 'frozen LeWM predictor (same target space), true vs donor next-action chunk; positive-control/alignment check, not the primary student result'}
+{
+  "counts": {
+    "episodes_generated": 8,
+    "episodes_included": 8,
+    "episodes_excluded": 0,
+    "excluded_reason": "none",
+    "windows": 160,
+    "windows_per_episode_mean": 20.0,
+    "windows_per_episode_min": 20,
+    "windows_per_episode_max": 20,
+    "skipped_windows": {},
+    "permutations": 10,
+    "donor_chunks_total": 1600,
+    "donor_same_episode_violations": 0,
+    "donor_identical_action_chunks": 0
+  },
+  "metrics": {
+    "delta": {
+      "episode_mean": 0.0005137845873832703,
+      "ci95_low": -0.003352460917085409,
+      "ci95_high": 0.004110008478164673,
+      "bootstrap_se": 0.0019279349391170184,
+      "episode_std": 0.0058356486446615894,
+      "episode_min": -0.008323490619659424,
+      "episode_max": 0.006814181804656982,
+      "n_episodes": 8,
+      "frac_episodes_positive": 0.625,
+      "ci_excludes_zero": false,
+      "ci_above_zero": false,
+      "frac_windows_A_better_overall": 0.55
+    },
+    "mse_A": {
+      "episode_mean": 0.47526971995830536,
+      "ci95_low": 0.41515493132174014,
+      "ci95_high": 0.5360717047937213,
+      "bootstrap_se": 0.031099675311468955,
+      "episode_std": 0.0939738758186389,
+      "episode_min": 0.3590613603591919,
+      "episode_max": 0.6249438524246216,
+      "n_episodes": 8
+    },
+    "mse_B": {
+      "episode_mean": 0.47578350454568863,
+      "ci95_low": 0.41831670328974724,
+      "ci95_high": 0.5337669396772976,
+      "bootstrap_se": 0.029862415871836055,
+      "episode_std": 0.09024412514943832,
+      "episode_min": 0.3658755421638489,
+      "episode_max": 0.6176159977912903,
+      "n_episodes": 8
+    },
+    "mse_copy": {
+      "episode_mean": 0.5818471200764179,
+      "ci95_low": 0.5165341387502849,
+      "ci95_high": 0.6484471186995506,
+      "bootstrap_se": 0.03350599813531146,
+      "episode_std": 0.10113539224184039,
+      "episode_min": 0.4456217885017395,
+      "episode_max": 0.7439888119697571,
+      "n_episodes": 8
+    },
+    "pred_AB_mse": {
+      "episode_mean": 0.003046114492462948,
+      "ci95_low": 0.0026280084857717156,
+      "ci95_high": 0.003536410057859029,
+      "bootstrap_se": 0.00023451987675291255,
+      "episode_std": 0.0007121222201267719,
+      "episode_min": 0.0023749442771077156,
+      "episode_max": 0.004359293729066849,
+      "n_episodes": 8
+    },
+    "pred_AB_l2": {
+      "episode_mean": 0.4051629304885864,
+      "ci95_low": 0.3799450533464551,
+      "ci95_high": 0.43449409306049347,
+      "bootstrap_se": 0.01401687126398123,
+      "episode_std": 0.042586609863006664,
+      "episode_min": 0.3656309247016907,
+      "episode_max": 0.4766279458999634,
+      "n_episodes": 8
+    },
+    "pred_AB_cosine": {
+      "episode_mean": 0.9967833831906319,
+      "ci95_low": 0.9958447813987732,
+      "ci95_high": 0.9974959716200829,
+      "bootstrap_se": 0.0004336355233893129,
+      "episode_std": 0.0013133630436413704,
+      "episode_min": 0.9939520955085754,
+      "episode_max": 0.9979324340820312,
+      "n_episodes": 8
+    },
+    "frac_windows_A_better": {
+      "episode_mean": 0.55,
+      "ci95_low": 0.4625,
+      "ci95_high": 0.63125,
+      "bootstrap_se": 0.04355706700300532,
+      "episode_std": 0.13093073414159542,
+      "episode_min": 0.35,
+      "episode_max": 0.7,
+      "n_episodes": 8
+    },
+    "mse_A_minus_copy": {
+      "episode_mean": -0.10657740011811256,
+      "ci95_low": -0.13395702093839645,
+      "ci95_high": -0.08101893588900566,
+      "bootstrap_se": 0.013628517367679597,
+      "episode_std": 0.041147371486369495,
+      "episode_min": -0.17239445447921753,
+      "episode_max": -0.05294543504714966,
+      "n_episodes": 8
+    }
+  },
+  "teacher_baseline": {
+    "mse_A_teacher_predictor": 0.1477208537980914,
+    "mse_B_teacher_predictor": 0.2335006259381771,
+    "delta_teacher": 0.0857797721400857,
+    "delta_teacher_ci95": [
+      0.06800583098083735,
+      0.10383997967001048
+    ],
+    "frac_episodes_teacher_delta_positive": 1.0,
+    "elapsed_s": 13.6,
+    "note": "frozen LeWM predictor (same target space), true vs donor next-action chunk; positive-control/alignment check, not the primary student result"
+  },
+  "timing_s": {
+    "window_and_target": null,
+    "total_elapsed": 21.2
+  }
+}
++ D:\DSH\JEPA\.work\venv_action\Scripts\python.exe D:\DSH\JEPA\CryptoJEPA\experiments\action_dependence\robustness.py --dir D:\DSH\JEPA\CryptoJEPA\experiments\action_dependence\pilot
+{
+  "primary_note": "Primary = pre-registered episode-level mean Delta with paired bootstrap CI (summary.json). The items below are exploratory robustness summaries; no episode is excluded from the primary result.",
+  "n_episodes": 8,
+  "primary": {
+    "delta_episode_mean": 0.0005137845873832703,
+    "delta_episode_mean_ci95": -0.003352460917085409,
+    "delta_episode_mean_ci95_high": 0.004110008478164673,
+    "episode_std": 0.0058356486446615894,
+    "episode_median": 0.0017914772033691406,
+    "frac_episodes_delta_positive": 0.625,
+    "n_positive": 5,
+    "sign_test_two_sided_p": 0.7265625,
+    "pareto": "one episode accounts for the negative mean; see outlier_sensitivity"
+  },
+  "robustness": {
+    "median_delta": {
+      "estimate": 0.0017914772033691406,
+      "ci95": [
+        -0.007327854633331299,
+        0.006304740905761719
+      ],
+      "se": 0.0028738699349977427
+    },
+    "trimmed_mean_5pct": {
+      "estimate": 0.0005137845873832703,
+      "ci95": [
+        -0.003352460917085409,
+        0.004110008478164673
+      ],
+      "se": 0.0019279349391170184
+    },
+    "trimmed_mean_10pct": {
+      "estimate": 0.0005137845873832703,
+      "ci95": [
+        -0.003352460917085409,
+        0.004110008478164673
+      ],
+      "se": 0.0019279349391170184
+    },
+    "winsorized_mean_5pct": {
+      "estimate": 0.0005745589733123779,
+      "ci95": [
+        -0.003663156181573868,
+        0.004698377102613449
+      ],
+      "se": 0.0022388155991923536
+    },
+    "frac_windows_A_better_mean": 0.55,
+    "frac_windows_A_better_median": 0.55
+  },
+  "outlier_sensitivity": {
+    "most_negative_episode": {
+      "episode_index": "0",
+      "reset_seed": "9900",
+      "delta": -0.008323490619659424,
+      "mse_A": 0.5560290813446045,
+      "mse_B": 0.5477055907249451,
+      "mse_copy": 0.6089745163917542,
+      "pred_AB_mse": 0.0027008194010704756,
+      "frac_windows_A_better": 0.45
+    },
+    "mean_delta_excluding_worst_episode": 0.001776252474103655,
+    "mean_delta_excluding_worst_episode_ci95": [
+      -0.0018895864486694336,
+      0.004931603159223284
+    ],
+    "n_episodes_excluding_worst": 7,
+    "share_of_total_delta_mass_from_worst_episode": -2.025043866645398,
+    "most_positive_episode": {
+      "episode_index": "5",
+      "reset_seed": "9905",
+      "delta": 0.006814181804656982,
+      "mse_A": 0.3590613603591919,
+      "mse_B": 0.3658755421638489
+    },
+    "most_negative_window": {
+      "window_index": "17",
+      "episode_index": "0",
+      "reset_seed": "9900",
+      "t0": "170",
+      "mse_A": 0.7994393110275269,
+      "mse_B_mean": 0.7330604791641235,
+      "delta_mean": -0.06637883186340332,
+      "mse_copy": 0.9063715934753418,
+      "pred_AB_mse_mean": 0.004674400202929974
+    },
+    "most_positive_window": {
+      "window_index": "88",
+      "episode_index": "4",
+      "reset_seed": "9904",
+      "t0": "80",
+      "mse_A": 0.2631309926509857,
+      "mse_B_mean": 0.3343307375907898,
+      "delta_mean": 0.07119974493980408
+    }
+  },
+  "per_window_delta_quantiles": {
+    "0": -0.06637883186340332,
+    "1": -0.04526987910270691,
+    "5": -0.0206698477268219,
+    "10": -0.013775736093521118,
+    "25": -0.005890369415283203,
+    "50": 0.0005169808864593506,
+    "75": 0.007233388721942902,
+    "90": 0.01516846418380737,
+    "95": 0.023930160701274836,
+    "99": 0.0522334891557693,
+    "100": 0.07119974493980408
+  },
+  "per_window_summary": {
+    "n_windows": 160,
+    "mse_A_mean": 0.4752697229618207,
+    "mse_B_mean": 0.4757835051044822,
+    "delta_mean_window_level": 0.0005137821426615119,
+    "n_windows_mse_A_gt_2": 0,
+    "n_windows_mse_A_gt_5": 0,
+    "frac_windows_A_better_than_B_mean": 0.55
+  },
+  "prediction_difference": {
+    "mean": {
+      "pred_AB_mse": 0.003046114492462948,
+      "pred_AB_l2": 0.4051629304885864,
+      "pred_AB_cosine": 0.9967833831906319
+    },
+    "median": {
+      "pred_AB_mse": 0.0028646759456023574,
+      "pred_AB_l2": 0.3885039687156677,
+      "pred_AB_cosine": 0.9972208738327026
+    },
+    "excluding_worst_episode_mean": {
+      "pred_AB_mse": 0.0030954423626618727,
+      "pred_AB_l2": 0.4088473618030548,
+      "pred_AB_cosine": 0.9966931853975568
+    },
+    "ratio_predAB_mse_to_mse_A": 0.0064092332512371685,
+    "ratio_predAB_mse_to_mse_A_median_episode": 0.006294715304496913,
+    "corr_episode_predAB_mse_vs_delta": 0.35831625848787024
+  },
+  "accuracy_reference": {
+    "mse_A": {
+      "mean": 0.47526971995830536,
+      "median": 0.48480741679668427
+    },
+    "mse_B": {
+      "mean": 0.47578350454568863,
+      "median": 0.4863372892141342
+    },
+    "mse_copy": {
+      "mean": 0.5818471200764179,
+      "median": 0.6029807031154633
+    },
+    "mse_A_minus_copy": {
+      "mean": -0.10657740011811256,
+      "ci95": -0.13395702093839645,
+      "ci95_high": -0.08101893588900566
+    },
+    "frac_episodes_A_better_than_copy": 1.0,
+    "frac_windows_A_better_than_copy": 0.9125
+  },
+  "teacher_positive_control": {
+    "mse_A_teacher_predictor": 0.1477208537980914,
+    "mse_B_teacher_predictor": 0.2335006259381771,
+    "delta_teacher": 0.0857797721400857,
+    "delta_teacher_ci95": [
+      0.06800583098083735,
+      0.10383997967001048
+    ],
+    "frac_episodes_teacher_delta_positive": 1.0,
+    "elapsed_s": 13.6,
+    "note": "frozen LeWM predictor (same target space), true vs donor next-action chunk; positive-control/alignment check, not the primary student result"
+  },
+  "target_rms": {
+    "target_rms_mean": 0.9904670119285583,
+    "target_rms_per_window_min": 0.5298991799354553,
+    "target_rms_per_window_max": 1.2404192686080933,
+    "per_episode_target_rms_mean": 0.9895114302635193
+  }
+}

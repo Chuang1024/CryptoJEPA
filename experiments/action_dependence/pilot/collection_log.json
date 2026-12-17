@@ -1,0 +1,100 @@
+{
+  "config": {
+    "name": "pilot",
+    "env": "swm/PushT-v1",
+    "image_shape": [
+      224,
+      224
+    ],
+    "max_steps": 200,
+    "frameskip": 5,
+    "base_seed": 9900,
+    "episodes": 8,
+    "num_envs": 4,
+    "policy": {
+      "type": "WeakPolicy",
+      "dist_constraint": 100,
+      "seed": 424242
+    },
+    "original_seed_range": [
+      3072,
+      3671
+    ],
+    "note": "Pilot only: used to validate dimensions, time alignment and metrics. Not part of the formal test; formal test uses a disjoint base seed and does not include pilot episodes."
+  },
+  "env": "swm/PushT-v1",
+  "policy": {
+    "type": "WeakPolicy",
+    "dist_constraint": 100,
+    "seed": 424242
+  },
+  "base_seed": 9900,
+  "episodes": 8,
+  "num_envs": 4,
+  "max_steps": 200,
+  "seed_range": [
+    9900,
+    9907
+  ],
+  "original_seed_range": [
+    3072,
+    3671
+  ],
+  "seed_overlap": [],
+  "episode_seeds": [
+    9900,
+    9901,
+    9902,
+    9903,
+    9904,
+    9905,
+    9906,
+    9907
+  ],
+  "num_frames": [
+    201,
+    201,
+    201,
+    201,
+    201,
+    201,
+    201,
+    201
+  ],
+  "successes": 0,
+  "truncations": 8,
+  "action_stats_raw": {
+    "raw_mean": [
+      0.000565,
+      0.013646
+    ],
+    "raw_std": [
+      0.503408,
+      0.485865
+    ],
+    "min": -1.0,
+    "max": 1.0
+  },
+  "pixel_stats_0_255": {
+    "mean_0_255": [
+      245.734,
+      248.807,
+      247.187
+    ],
+    "std_0_255": [
+      27.17,
+      18.495,
+      22.001
+    ],
+    "min": 65,
+    "max": 255
+  },
+  "stable_worldmodel_commit": "21446f1ede6d5284e981bd7b47f432b994e6d812",
+  "cryptojepa_commit": "4f5c083483d84cfe0b7a3d0946aefdaff013cc3e",
+  "lewm_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+  "wall_time_s": 11.1,
+  "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "torch": "2.8.0+cpu",
+  "numpy": "2.3.3",
+  "note": "New base seed and explicit WeakPolicy seed; same env/policy/downsample as scripts/collect_pusht.py; original run left WeakPolicy RNG unseeded and did not store reset seeds (allocator range 3072..3671 for 600 episodes, num_envs=16)."
+}

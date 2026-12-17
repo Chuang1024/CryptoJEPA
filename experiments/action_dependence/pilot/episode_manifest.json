@@ -1,0 +1,136 @@
+{
+  "config": {
+    "name": "pilot",
+    "env": "swm/PushT-v1",
+    "image_shape": [
+      224,
+      224
+    ],
+    "max_steps": 200,
+    "frameskip": 5,
+    "base_seed": 9900,
+    "episodes": 8,
+    "num_envs": 4,
+    "policy": {
+      "type": "WeakPolicy",
+      "dist_constraint": 100,
+      "seed": 424242
+    },
+    "original_seed_range": [
+      3072,
+      3671
+    ],
+    "note": "Pilot only: used to validate dimensions, time alignment and metrics. Not part of the formal test; formal test uses a disjoint base seed and does not include pilot episodes."
+  },
+  "episodes": [
+    {
+      "episode_index": 0,
+      "reset_seed": 9900,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "484eb57e6c0f7092a8e8e059130768b94954d5a41382e63ad068754628e4317d",
+      "actions_sha256": "bdc2c6a42056f8379d7bfec11211dd7b633e158c41ec8ff49ab5de6e3da3af31"
+    },
+    {
+      "episode_index": 1,
+      "reset_seed": 9901,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "cf43c5b59100831e5da9f12db9845af05efd174b1f6229005f71ac9260d85ed1",
+      "actions_sha256": "715a52802acc85fa19ee36de76065fec4dc3d708361df7c1ebe7a6b881a8040e"
+    },
+    {
+      "episode_index": 2,
+      "reset_seed": 9902,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "ddfb81a7ba474a51e587bd440f59047cd0c7c4027e36673b4f45364e9ece2b15",
+      "actions_sha256": "615d4ad121738f05976a7173bf3cd5abce67654f48a2544b1c4e05afe5ca6246"
+    },
+    {
+      "episode_index": 3,
+      "reset_seed": 9903,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "af9ad4f641a6c53d38e825c0c0d0421ddc9b9cfd8c17400eb2420e74f9c07307",
+      "actions_sha256": "bcb9bf5546e4d93371dfca96c28c1bcc046d54f80a758ea89332d2838f914253"
+    },
+    {
+      "episode_index": 4,
+      "reset_seed": 9904,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "34b5cb3e435c9ff2e6ef17b8f5a2345331202932bf81228c62171011c7679340",
+      "actions_sha256": "db4dc36c2cabfe71d48aa97cebfd45fb4ac4aefdc7bc3b7d9df65140ab85288f"
+    },
+    {
+      "episode_index": 5,
+      "reset_seed": 9905,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "0a2721cecc212b6de8c4efb24726ba2c65a1e38b2fcbd074d995078290101a57",
+      "actions_sha256": "af1d7985ff24790e654fc82c93514c91b2fae92e8b4603c0dca6944b1d05fea4"
+    },
+    {
+      "episode_index": 6,
+      "reset_seed": 9906,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "feb281867abe61f922cc1df4048bc9f4188275eff051a90fa69861db6983d185",
+      "actions_sha256": "3c6694264d70326ce2387508791770230c9cd1bbde69f3495bf3118b63e1b30d"
+    },
+    {
+      "episode_index": 7,
+      "reset_seed": 9907,
+      "num_frames": 201,
+      "num_actions": 200,
+      "success": false,
+      "truncated": true,
+      "nan_actions": 0,
+      "nan_states": 0,
+      "frames_sha256": "439effcd45e9c75cf313617347120ddebfa6f46111ddad7f4c9abc4c3ed9080c",
+      "actions_sha256": "2d929113c958533e9a2aebc08dcd3c7159309f22c803e2bf157ebe4e07080cff"
+    }
+  ],
+  "seed_range": [
+    9900,
+    9907
+  ],
+  "original_seed_range": [
+    3072,
+    3671
+  ],
+  "seed_overlap": [],
+  "all_seeds_unique": true,
+  "total_frames": 1608,
+  "total_actions": 1600,
+  "raw_test_npz_sha256": "508e2dcce7c0fee6cd2781aaaf7cfce45cb0dcc5331aa1379ed7e1ab670cf94c"
+}
