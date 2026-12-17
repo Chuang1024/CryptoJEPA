@@ -87,6 +87,11 @@ The results support the following narrow statements:
 
 ## Independent test set and provenance
 
+- **Code version:** work is on local branch `exp-action-dependence` based on
+  `CryptoJEPA` main `4f5c083` (experiment commits `c5b7e37`, `9496c88`, `fdd7a81`,
+  `8c67adb`, `f49b49d`); **nothing in this branch was pushed**. The proposed paper patch
+  is on a separate local paper branch `exp-action-evidence` worktree; the online Overleaf
+  draft remains `53f670b` (36 pp). Collection logs record the base commit `4f5c083`.
 - **New PushT episodes** generated with the official `stable-worldmodel` environment and
   policy: `swm/PushT-v1`, `max_episode_steps=200`, `frameskip=5`, 224×224 rendering,
   `WeakPolicy(dist_constraint=100)`, 16 parallel envs, **base seed 10000 → reset seeds
