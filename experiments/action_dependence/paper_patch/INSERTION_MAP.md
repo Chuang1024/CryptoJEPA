@@ -8,8 +8,9 @@ Overleaf `main` remains `53f670b` (36 pp). The proposed patch is on local branch
 `action_control_paper.diff` (10 files, ~+350/−137 lines). No references, citation keys,
 figure code, table numbers or bibliographic entries were changed.
 
-**How to use:** apply `action_control_paper.diff` with `git apply` in a copy of the paper
-repo (or copy hunks manually in Overleaf). All `\ref`/`\eqref` labels are existing or new
+**How to use:** apply `action_control_paper.diff` (UTF-8 unified diff; `git apply --check`
+verified against paper `main` = `53f670b`) in a copy of the paper repo (or copy hunks
+manually in Overleaf). All `\ref`/`\eqref` labels are existing or new
 (`sec:action-control`); no manual renumbering is needed. The only new section is §8.5
 (old §8.5 Threats becomes §8.6). New page count in the preview is **39** (from 36; the
 independent-control subsection is ~3 pp). Build has the same two pre-existing 0.687 pt
