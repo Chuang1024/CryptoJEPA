@@ -19,6 +19,15 @@ separate "the action changes the output" from "the true action is more accurate"
 **This is a plaintext experiment: no retraining, no model modification, no FHE rerun, no
 new normalization/selection on the test set.**
 
+**Why a new experiment was necessary.** The existing action evidence does not meet this
+question: `runs/tiny/fhe_ablation.npz` / Experiment 3 uses one recorded action plus 31
+iid Gaussian perturbations of it on the validation split, and compares each candidate's
+FHE output with the *plaintext model prediction for that same candidate* (a packing and
+numerical-consistency check). It is not an independent test, not a donor-action control,
+and does not measure next-latent accuracy against observed futures. The 16 FHE samples
+are also from the validation split. No pre-existing experiment therefore met the
+independent-test / donor-action requirement, so a new test set was collected.
+
 ## Result (formal independent test; 80 episodes, 1,600 windows, 10 donor seeds)
 
 | Quantity (episode-level mean, 95% paired-bootstrap CI) | Value |
@@ -154,13 +163,14 @@ The results support the following narrow statements:
   metrics, paired bootstrap.
 - `robustness.py` — exploratory robustness summaries (median/trimmed/winsorized,
   sign test, outlier sensitivity, prediction-difference summaries).
+- `make_summary_tables.py` — writes `summary_table.md` and `episodes.csv` for each run.
 - `run_all.py` — one-command reproduction.
 - `configs/pilot.json`, `configs/formal.json` — pre-registered configs (hashes, seeds,
   window/permutation/bootstrap settings).
 - `pilot/` — pilot outputs (8 episodes; not part of formal test): `summary.json`,
-  `robustness.json`, `per_episode_metrics.csv`, `per_window_metrics.csv`,
-  `per_window_per_perm_metrics.csv`, `episode_manifest.json`, `collection_log.json`,
-  `config.json`, logs.
+  `summary_table.md`, `robustness.json`, `episodes.csv`, `per_episode_metrics.csv`,
+  `per_window_metrics.csv`, `per_window_per_perm_metrics.csv`, `episode_manifest.json`,
+  `collection_log.json`, `config.json`, logs.
 - `formal/` — formal outputs (80 episodes): same set of files + `run.log`/`run_all.log`.
 - Raw test data (not committed; gitignored):
   `data/action_dependence/{pilot,formal}_raw/raw_test.npz` (+ manifest/collection log).
