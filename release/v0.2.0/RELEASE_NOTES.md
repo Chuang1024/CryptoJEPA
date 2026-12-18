@@ -35,7 +35,7 @@ Artifacts: `experiments/action_dependence/` (scripts, configs, formal/pilot resu
 ## Repository and release assets
 
 - `release/arxiv/` — v0.2 paper source (`main.tex`, `sections/`, `references.bib`, `main.bbl`, `Makefile`) + `main.pdf` (39 pp) + release README.
-- `release/cryptojepa-v0.2.0-arxiv.zip` — arXiv source package (same as `release/arxiv/` without PDF duplication policy as noted in its README).
+- `release/cryptojepa-v0.2.0-arxiv.zip` — arXiv source package (`main.tex`, `sections/`, `references.bib`, `main.bbl`, `Makefile`, release README; the compiled PDF is provided separately as `cryptojepa-v0.2.0-paper.pdf`).
 - `release/cryptojepa-v0.2.0-paper.pdf` — compiled 39-page paper.
 - `release/cryptojepa-v0.2.0-revision-package.zip` — paper source/PDF + Experiment 5 supplement + reports/figures; intended as arXiv ancillary file / GitHub release asset.
 - `experiments/action_dependence/` — Experiment 5 supplement in-tree.
