@@ -4,14 +4,41 @@
 
 These tables support the main text and are referenced there.
 
+\subsection{Model, data, and teacher}
+
+\begin{table}[H]
+\centering
+\caption{\Tiny{} specification (deployed encoder, action encoder, and predictor; teacher excluded). Parameter-group totals are in \texttt{research/params\_tiny.csv}. The training object carries an unused target-encoder copy that is removed before FHE export.}
+\label{tab:tiny-spec}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Item & Value \\
+\midrule
+Observation & $2\times32\times32\times3$, standardized per channel \\
+Patch / tokens & $8\times8$; 16 patches + CLS ($T=17$) \\
+Model dim / heads & 64 / 1 \\
+Encoder blocks & 1, causal quadratic attention \\
+MLP & $64\to64\to64$, square activation \\
+Action chunk & 10 (frameskip 5 $\times$ 2 dims) \\
+Action encoder & $10\to32\to64$, bias-free, square \\
+Action conditioning & additive $W_z z_t + W_a a^{\mathrm{emb}}_t + b_u$ \\
+Predictor blocks & 1, causal quadratic attention ($T=2$), then RMSNorm$_q$ + out projection \\
+Latent / readout & 64 / CLS $\to$ linear $\to$ RMSNorm$_q$ \\
+Normalization & polynomial RMSNorm $q(r)$, no LayerNorm \\
+Nonlinearities & squares only; no softmax/exp/division \\
+Targets & frozen \LeWM{} teacher (offline) \\
+Student parameters & 82{,}368 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{table}[H]
 \centering
 \caption{Plaintext \LeWM{} reproduction on regenerated PushT (128 samples, frameskip 5).
-Latent metrics are computed against the \LeWM{} target latent. The 32$\times$32 row
-upsamples the \Tiny{} input resolution to 224$\times$224 before running the same official
-checkpoint. Values are from \texttt{results/raw/lewm\_repro.json} and the data-validation
-run; ``---'' marks a quantity not recorded in the raw JSON for the 32$\times$32 run.}
+Latent metrics are computed against the \LeWM{} target latent on native 224$\times$224 inputs.
+Values are from \texttt{results/raw/lewm\_repro.json}.}
 \label{tab:lewm}
 \small
 \setlength{\tabcolsep}{5pt}
@@ -23,20 +50,172 @@ Evaluation setting & MSE & Rel.\ L2 & Cosine \\
 \quad predicted vs.\ target & 0.0944 & 0.269 & 0.9482 \\
 \quad copy of frame $t$ vs.\ target & 0.1657 & 0.352 & 0.9103 \\
 \quad mean latent vs.\ target & 0.7625 & 0.885 & 0.4510 \\
-\addlinespace
-\LeWM{} on 32$\times$32 frames upsampled to 224$\times$224 & & & \\
-\quad predicted vs.\ target & 0.1209 & --- & 0.9318 \\
-\quad copy of frame $t$ vs.\ target & 0.2061 & --- & 0.8861 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
 \centering
+\caption{State-probe error on the validation split: ridge regression from a 64-dimensional latent to the 7-dimensional PushT state, mean $L_2$ in raw state units (lower is better). The probe is fit on training-split teacher target latents; ``true-state keeping'' uses the previous raw state as prediction. From \texttt{runs/tiny/metrics.json}.}
+\label{tab:tiny-probe}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Latent source & State-probe $L_2$ (raw units) \\
+\midrule
+\textbf{\Tiny{} predicted $\hat{z}_1$} & \textbf{278.0} \\
+Context-copy latent $z_1$ & 288.2 \\
+Teacher latent copy & 268.9 \\
+Teacher predictor (\LeWM{}) & 263.8 \\
+Target-latent oracle & 260.2 \\
+True-state keeping (previous state) & 344.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{FHE implementation and accuracy}
+
+\begin{table}[H]
+\centering
+\caption{Operation counts for one forward pass. Simulator rows are deterministic counts from \texttt{research/operator\_profile.csv}; the FHE row is measured on the single-chunk run. Rescales occur only in FHE. The packed $B=32$ row is a simulated packed graph; measured packed rotations are in Experiment~3 (Table~\ref{tab:exp3-comp}).}
+\label{tab:ops}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Case & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & rescale & burn \\
+\midrule
+Encoder, single (sim) & 894 & 9 & 769 & 35 & 20 & 320 & 0 & 0 \\
+Action encoder (sim) & 135 & 0 & 136 & 0 & 1 & 43 & 0 & 0 \\
+Predictor, single (sim) & 534 & 9 & 515 & 5 & 5 & 139 & 0 & 0 \\
+\midrule
+End-to-end, single (sim) & 1{,}563 & 18 & 1{,}420 & 40 & 26 & 502 & 0 & 0 \\
+End-to-end, single (FHE) & 1{,}563 & 18 & 1{,}424 & 40 & 26 & 502 & 235 & 4 \\
+End-to-end, packed $B=32$ (sim) & 1{,}568 & 18 & 1{,}420 & 40 & 26 & 507 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy decomposition. The first three rows isolate CKKS noise on the trained
+checkpoint(s); the last row is model quality, not encryption error, and is reported in full
+in Table~\ref{tab:tiny-latent}. Single-chunk benchmark inputs are synthetic; the per-sample validation
+correctness is Experiment~1. Sources: \texttt{omp8} =
+\texttt{fhe\_smoke\_clean\_omp8.json}; \texttt{clean} = \texttt{fhe\_smoke\_clean.json};
+\texttt{norm} = \texttt{fhe\_smoke\_norm.json}; \texttt{metrics} =
+\texttt{runs/tiny/metrics.json}.}
+\label{tab:ckks-acc}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X rrrrl@{}}
+\toprule
+Comparison & Max abs & Rel.\ L2 & Cosine & MSE & Source \\
+\midrule
+FHE vs.\ slot simulator (tuned OMP=8, final) & $1.359\times10^{-5}$ & $1.577\times10^{-5}$ & 1.000000 & $2.97\times10^{-11}$ & omp8 \\
+FHE vs.\ slot simulator (default threading, final) & $1.339\times10^{-5}$ & $1.600\times10^{-5}$ & 1.000000 & $3.06\times10^{-11}$ & clean \\
+FHE vs.\ slot simulator (earlier ckpt, contention) & $9.016\times10^{-6}$ & $1.375\times10^{-5}$ & 1.000000 & $1.22\times10^{-11}$ & norm \\
+\Tiny{} plaintext vs.\ targets & 5.075 & 0.6446 & 0.6969 & 0.4433 & metrics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Experiment details and cost}
+
+\begin{table}[H]
+\centering
+\caption{Experiment~1: per-sample FHE-versus-plaintext correctness on 12 validation samples (client/server split, single chunk). FHE predictions are decrypted on the client and compared with the plaintext \Tiny{} reference \texttt{ref\_pred}; samples are exported indices $0$--$11$ of \texttt{fhe\_eval\_samples.npz} (reported as 1--12). Raw JSON: \texttt{results/raw/exp1}.}
+\label{tab:exp1}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}crrrr@{}}
+\toprule
+Sample & MSE & Rel.\ L2 & Cosine & Max abs \\
+\midrule
+1 & $6.99\times10^{-10}$ & $3.45\times10^{-5}$ & 1.000000 & $9.63\times10^{-5}$ \\
+2 & $4.73\times10^{-10}$ & $3.09\times10^{-5}$ & 1.000000 & $6.39\times10^{-5}$ \\
+3 & $4.03\times10^{-9}$ & $6.72\times10^{-5}$ & 1.000000 & $1.95\times10^{-4}$ \\
+4 & $8.32\times10^{-10}$ & $3.49\times10^{-5}$ & 1.000000 & $7.85\times10^{-5}$ \\
+5 & $4.78\times10^{-10}$ & $2.76\times10^{-5}$ & 1.000000 & $5.44\times10^{-5}$ \\
+6 & $7.95\times10^{-9}$ & $9.15\times10^{-5}$ & 1.000000 & $1.93\times10^{-4}$ \\
+7 & $9.67\times10^{-11}$ & $2.75\times10^{-5}$ & 1.000000 & $1.87\times10^{-5}$ \\
+8 & $1.28\times10^{-10}$ & $3.34\times10^{-5}$ & 1.000000 & $2.81\times10^{-5}$ \\
+9 & $2.28\times10^{-9}$ & $5.21\times10^{-5}$ & 1.000000 & $1.02\times10^{-4}$ \\
+10 & $1.52\times10^{-9}$ & $4.67\times10^{-5}$ & 1.000000 & $9.41\times10^{-5}$ \\
+11 & $2.60\times10^{-10}$ & $5.44\times10^{-5}$ & 1.000000 & $4.39\times10^{-5}$ \\
+12 & $1.18\times10^{-9}$ & $5.36\times10^{-5}$ & 1.000000 & $8.41\times10^{-5}$ \\
+\midrule
+Aggregate & $1.66\times10^{-9}$ & $4.62\times10^{-5}$ & 1.000000 & $1.95\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Experiment~3: per-recipe component latencies, communication and operation counts (each row is one $(B,\mathrm{recipe})$ cell). ``Source'' records whether the cell is a direct measurement or derived from measured components; $^\dagger$ the $B=1$ single-chunk reference uses the dedicated OMP=16 single-chunk run. All directly measured cells are logged in \texttt{results/raw/exp3}. Deterministic predictions are in Table~\ref{tab:pack-cost}; upload/download should match the formulas (one context ct plus $B$ action cts for Naive/Reuse, one context plus one packed action ct for Packed).}
+\label{tab:exp3-comp}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}crlrrrrrr@{}}
+\toprule
+$B$ & Recipe & Source & Enc (s) & Act (s) & Pred (s) & Upload (MB) & Download (MB) & Rotations \\
+\midrule
+1 & Naive & derived$^\dagger$ & 125.1 & 19.6 & 40.6 & 60.8 & 1.1 & 502 \\
+1 & Reuse & derived & 125.1 & 19.6 & 40.6 & 60.8 & 1.1 & 502 \\
+1 & Packed & direct & 128.5 & 19.8 & 39.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+2 & Naive & direct & 256.1 & 40.1 & 80.5 & 91.2 & 2.1 & 1004 \\
+2 & Reuse & direct & 128.5 & 39.7 & 78.2 & 91.2 & 2.1 & 684 \\
+2 & Packed & direct & 125.3 & 19.4 & 38.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+4 & Naive & derived & 500.3 & 78.3 & 162.3 & 152.1 & 4.2 & 2008 \\
+4 & Reuse & direct & 126.3 & 77.5 & 154.3 & 152.1 & 4.2 & 1048 \\
+4 & Packed & direct & 126.4 & 19.7 & 39.1 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+8 & Naive & derived & 1000.7 & 156.7 & 324.7 & 273.7 & 8.4 & 4016 \\
+8 & Reuse & derived & 125.1 & 156.7 & 324.7 & 273.7 & 8.4 & 1776 \\
+8 & Packed & direct & 124.0 & 19.4 & 38.7 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+16 & Naive & derived & 2001.3 & 313.4 & 649.3 & 517.0 & 16.8 & 8032 \\
+16 & Reuse & derived & 125.1 & 313.4 & 649.3 & 517.0 & 16.8 & 3232 \\
+16 & Packed & direct & 130.0 & 20.5 & 39.8 & 60.8 & 1.1 & 507 \\
+\addlinespace[1pt]
+32 & Naive & derived & 4002.7 & 626.8 & 1298.6 & 1003.7 & 33.6 & 16064 \\
+32 & Reuse & derived & 125.1 & 626.8 & 1298.6 & 1003.7 & 33.6 & 6144 \\
+32 & Packed & direct & 125.1 & 19.9 & 40.1 & 60.8 & 1.1 & 507 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Deterministic cost at $B=32$ for the three recipes. Operation counts are derived from the simulated component counts in \texttt{research/operator\_profile.csv}; the packed row is a simulated packed graph. Upload/download are derived from measured ciphertext sizes (30.4~MB fresh, 1.05~MB output; single upload 60.83~MB); measured per-recipe bytes and wall-clock times are in Experiment~3.}
+\label{tab:pack-cost}
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Recipe ($B=32$) & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & upload & download \\
+\midrule
+Naive & 50{,}016 & 576 & 45{,}440 & 1{,}280 & 832 & 16{,}064 & $\approx$1.00 GB & $\approx$33.6 MB \\
+Reuse & 22{,}302 & 297 & 21{,}601 & 195 & 212 & 6{,}144 & $\approx$1.00 GB & $\approx$33.6 MB \\
+Packed & 1{,}568 & 18 & 1{,}420 & 40 & 26 & 507 & 60.83 MB & 1.05 MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Security goals and leakage}
+
+\begin{table}[H]
+\centering
 \caption{Security goals, mechanisms and evidence. ``Semi-honest'' means the server follows
 the protocol; the correctness goal is not an integrity guarantee against a malicious
 server. The per-sample FHE-versus-plaintext numbers are measured in Experiment~1
-(Section~\ref{sec:exp1}); the CKKS-noise figure is the measured single-candidate
+(Section~\ref{sec:exp1}); the CKKS-noise figure is the measured single-chunk
 FHE-versus-slot-simulator error with trained weights.}
 \label{tab:goals}
 \small
@@ -48,34 +227,9 @@ Goal & Mechanism & Evidence / status \\
 G1 Input privacy & $x$ and $a$ are encrypted client-side; server holds no $sk$; CKKS IND-CPA at the declared security level & Server bundle excludes $sk$; server code never loads a secret key; server never decrypts \\
 G2 Latent / output privacy & All intermediate latents and the predicted latent remain encrypted; only the client decrypts the returned ciphertext & No plaintext intermediates are produced or logged on the server; server logs only timings, levels and operation counts \\
 G3 No plaintext shortcut & Client only resizes, standardizes, patchifies, slot-packs and encrypts; patch embedding and all blocks run on ciphertexts & Server computes the full graph in FHE; client never invokes the encoder/action encoder/predictor \\
-G4 Correctness & Semi-honest evaluation of the CKKS circuit; approximation error measured against the plaintext reference & FHE vs.\ slot simulator: $1.359\times10^{-5}$ max abs, rel.\ L2 $1.577\times10^{-5}$, cosine 1.000000 (tuned clean); per-sample Exp.~1: cosine 1.000000, rel.\ L2 at most $9.15\times10^{-5}$ (12 samples) \\
+G4 Correctness & Semi-honest evaluation of the CKKS circuit; approximation error measured against the plaintext reference & FHE vs.\ slot simulator: $1.359\times10^{-5}$ max abs, rel.\ L2 $1.577\times10^{-5}$, cosine 1.000000 (tuned OMP=8); per-sample Exp.~1: cosine 1.000000, rel.\ L2 at most $9.15\times10^{-5}$ (12 samples) \\
 G5 128-bit classical security & CKKS with $N=65{,}536$, depth 28, 60-bit first modulus, 40-bit scaling, \texttt{HEStd\_128\_classic}; no bootstrapping & OpenFHE parameter enforcement; reported parameters and key sizes \\
 G6 Bounded leakage & Data-independent circuit and fixed layout; only sizes, $B$, recipe, timing and query count are exposed & Leakage analysis in Section~\ref{sec:security}; $B$ is visible by construction \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Accuracy decomposition. The first three rows isolate CKKS noise on the trained
-checkpoint(s); simulator vs.\ PyTorch isolates exact folding/slot arithmetic. The last row
-is model quality, not encryption error, and is reported in full in
-Table~\ref{tab:tiny-latent}. ``---'' marks values not recorded for that comparison.
-Sources: \texttt{omp8} = \texttt{fhe\_smoke\_clean\_omp8.json}; \texttt{clean} =
-\texttt{fhe\_smoke\_clean.json}; \texttt{norm} = \texttt{fhe\_smoke\_norm.json};
-\texttt{metrics} = \texttt{runs/tiny/metrics.json}.}
-\label{tab:ckks-acc}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X rrrrl@{}}
-\toprule
-Comparison & Max abs & Rel.\ L2 & Cosine & MSE & Source \\
-\midrule
-FHE vs.\ slot simulator (tuned clean, final) & $1.359\times10^{-5}$ & $1.577\times10^{-5}$ & 1.000000 & $2.97\times10^{-11}$ & omp8 \\
-FHE vs.\ slot simulator (default clean, final) & $1.339\times10^{-5}$ & $1.600\times10^{-5}$ & 1.000000 & $3.06\times10^{-11}$ & clean \\
-FHE vs.\ slot simulator (earlier ckpt, contention) & $9.016\times10^{-6}$ & $1.375\times10^{-5}$ & 1.000000 & $1.22\times10^{-11}$ & norm \\
-Slot simulator vs.\ PyTorch & $3.05\times10^{-7}$ & --- & --- & --- & single \& packed $B=5$ \\
-\Tiny{} plaintext vs.\ targets & 5.075 & 0.6446 & 0.6969 & 0.4433 & metrics \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -92,7 +246,7 @@ to be hidden in the current prototype.}
 \toprule
 Leakage & What the server learns & Mitigation / assessment \\
 \midrule
-Ciphertext sizes & Fresh inputs $\approx$30.4 MB each, output $\approx$1.05 MB; number of input/output cts reveals Packed (1 action ct, 1 output) vs.\ Naive/Reuse ($B$ action cts, $B$ outputs) & Sizes are fixed by CKKS parameters and levels and reveal no plaintext values; recipe/$B$ are functional parameters of multi-action scoring \\
+Ciphertext sizes & Fresh inputs $\approx$30.4 MB each, output $\approx$1.05 MB; number of input/output cts reveals Packed (1 action ct, 1 output) vs.\ Naive/Reuse ($B$ action cts, $B$ outputs) & Sizes are fixed by CKKS parameters and levels and reveal no plaintext values; recipe/$B$ are functional parameters of multi-action prediction \\
 Timing & Coarse computation size (recipe, $B$ for Naive/Reuse), key-load/graph-build time, operational load & Operations are fixed-shape and data-independent; CKKS op time does not depend on plaintext values at fixed level/parameters. No timing padding is implemented \\
 Access pattern & Number of requests, intervals, repeated queries, header fields (\texttt{recipe}, $B$, \texttt{sample}, \texttt{dataset}) & Fresh encryption per request; \texttt{sample}/\texttt{dataset} are harness metadata and should be removed. Persistent patterns can link sessions \\
 Public model/data & Architecture, weights, CKKS parameters, dataset statistics, layout & Public by design; no model-privacy claim \\

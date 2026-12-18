@@ -1,39 +1,18 @@
 \section{\Tiny{}: An FHE-Friendly JEPA}
 \label{sec:tiny}
 
-\subsection{Design constraints}
+The 28-level CKKS budget, not the teacher's architecture, sets the model's size. This section specifies the FHE-friendly \Tiny{} that fits that budget and reports its plaintext prediction quality; Section~\ref{sec:fhe} then evaluates it under encryption.
+
+\paragraph{Design constraints.}
 \label{sec:tiny-design}
-A direct translation of \LeWM{} to FHE is impractical here: 12 ViT layers with softmax
-attention, LayerNorm and GELU, a 6-layer AdaLN predictor, 224$\times$224 inputs and
-3-frame history would require far more depth than the 28-level chain, and every
-softmax/LayerNorm/GELU approximation would add error and cost. We co-design a small JEPA
-around what CKKS does well: squares, additions, plaintext--ciphertext matrix--vector
-products, rotations and polynomial normalization. The goals are to preserve the JEPA graph
-(context encoder, action encoder, action-conditioned latent predictor, latent-space
-prediction), avoid softmax/LayerNorm/exponentiation/division/data-dependent scaling, keep
-width 64 for cyclic BSGS linear layers (Section~\ref{sec:fhe}), and fit encoder plus
-predictor into depth 28. The result is a genuine JEPA but not a faithful compression of
-\LeWM{}; it is an FHE-feasible JEPA distilled from frozen \LeWM{} targets, and all claims
-are scoped to it.
+A direct translation of \LeWM{} to FHE is impractical at depth 28. Its 12 ViT layers with softmax attention, LayerNorm, and GELU, its 6-layer AdaLN predictor, 224$\times$224 inputs, and 3-frame history would require far more depth, and every approximation of softmax, LayerNorm, or GELU would add error and cost. We instead co-design a small JEPA around what CKKS does well: squares, additions, plaintext--ciphertext matrix--vector products, rotations, and polynomial normalization. The design preserves the JEPA graph (context encoder, action encoder, action-conditioned latent predictor, and latent-space prediction), avoids softmax, LayerNorm, exponentiation, division, and data-dependent scaling, keeps width 64 for cyclic BSGS layers (Section~\ref{sec:fhe}), and fits encoder plus predictor into depth 28. The result is a genuine, FHE-feasible JEPA distilled from frozen \LeWM{} targets, not a faithful compression of \LeWM{}; our claims are scoped to this model.
 
 \subsection{Architecture}
 \label{sec:tiny-arch}
-\Tiny{} takes two context frames $x_0,x_1\in\R^{32\times32\times3}$ and predicts the next
-latent for two action chunks $a_0,a_1\in\R^{10}$. Each frame is patchified into
-$4\times4=16$ patches of size $8\times8\times3=192$; a learnable CLS token is appended
-last, giving $T=17$ tokens per frame and width $d=64$ with one attention head. The
-deployed model has 82{,}368 parameters: encoder 42{,}624 (patch embedding 12{,}352;
-positional/CLS 1{,}152; attention 16{,}640; MLP 8{,}320; projector 4{,}160), action
-encoder 2{,}368, and predictor 37{,}376 (attention 16{,}640; MLP 8{,}320; input/output
-projections 12{,}416). Table~\ref{tab:tiny-spec} lists the hyperparameters; the training
-object instantiates an unused target-encoder copy that is discarded before export.
+\Tiny{} is small enough to fit depth 28: 82{,}368 parameters, width 64, one attention head, and one encoder block. It takes two context frames $x_0,x_1\in\R^{32\times32\times3}$ and predicts the next latent for two action chunks $a_0,a_1\in\R^{10}$. Each frame is patchified into $4\times4=16$ patches of size $8\times8\times3=192$; a learnable class (CLS) token is appended last, giving $T=17$ tokens per frame and width $d=64$. The parameter budget splits into encoder 42{,}624 (patch embedding 12{,}352; positional/CLS 1{,}152; attention 16{,}640; an 8{,}320-parameter MLP; projector 4{,}160), action encoder 2{,}368, and predictor 37{,}376 (attention 16{,}640; MLP 8{,}320; input/output projections 12{,}416). Table~\ref{tab:tiny-spec} (Appendix~\ref{app:tables}) lists the hyperparameters; the training object instantiates an unused target-encoder copy that is discarded before export.
 
 \paragraph{Encoder.}
-For patch $p$ of frame $f$, the embedded token is
-$h^{(0)}_{f,p}=W_{\mathrm{pe}}\,\mathrm{patch}_{f,p}+b_{\mathrm{pe}}+e^{\mathrm{pos}}_p$ and
-$h^{(0)}_{f,\mathrm{CLS}}=e^{\mathrm{CLS}}+e^{\mathrm{pos}}_{16}$, with
-$W_{\mathrm{pe}}\in\R^{64\times192}$. One causal block updates the 17 tokens of each frame.
-For tokens $x_0,\dots,x_{T-1}$ (patches in row-major order, CLS last),
+For patch $p$ of frame $f$, the embedded token is $h^{(0)}_{f,p}=W_{\mathrm{pe}}\,\mathrm{patch}_{f,p}+b_{\mathrm{pe}}+e^{\mathrm{pos}}_p$ and $h^{(0)}_{f,\mathrm{CLS}}=e^{\mathrm{CLS}}+e^{\mathrm{pos}}_{16}$, with $W_{\mathrm{pe}}\in\R^{64\times192}$. One causal block updates the 17 tokens of each frame. For tokens $x_0,\dots,x_{T-1}$ (patches in row-major order, CLS last), the block computes:
 \begin{align}
 q_i &= W_q x_i + b_q, \quad k_j = W_k x_j + b_k, \quad v_j = W_v x_j + b_v, \label{eq:qkv}\\
 s_{ij} &= \frac{q_i^\top k_j}{\sqrt{d}}, \quad
@@ -42,198 +21,68 @@ y_i = \frac{1}{T}\sum_{j\le i} a_{ij} v_j, \label{eq:attn}\\
 x_i &\leftarrow x_i + W_o y_i + b_o, \qquad
 x_i \leftarrow x_i + W_2\big(W_1 x_i + b_1\big)^2 + b_2. \label{eq:block}
 \end{align}
-The attention kernel is \emph{quadratic} rather than softmax: weights are non-negative,
-$f(0)=0$, and the row normalization $1/T$ and output projection are folded into the value
-projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$), while $1/\sqrt{d}$ is folded into
-$W_q$. FHE therefore evaluates $a_{ij}=(q_i^\top k_j)^2$ with the folded query and one
-weighted sum; no division, exponentiation or data-dependent normalization is needed. The
-encoder is causal with CLS last: patch $p$ attends to patches $0,\dots,p$, and CLS attends
-to all 16 patches and itself. This one-way raster ordering is a deliberate consequence of
-mask-free causal addressing (Section~\ref{sec:fhe-layout}); the last-position CLS still
-aggregates all patches in a single layer. The MLP is a one-hidden-layer square network
-$64\to64\to64$; both residual branches are added without normalization at that point.
+Attention is quadratic rather than softmax: weights are non-negative and $f(0)=0$. The row normalization $1/T$ and output projection are folded into the value projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$), while $1/\sqrt{d}$ is folded into $W_q$. FHE therefore evaluates $a_{ij}=(q_i^\top k_j)^2$ with the folded query and one weighted sum; no division, exponentiation, or data-dependent normalization is needed. The encoder is causal with CLS last: patch $p$ attends to patches $0,\dots,p$, and CLS attends to all 16 patches and itself. This one-way raster ordering is a deliberate consequence of mask-free causal addressing (Section~\ref{sec:fhe-layout}); the last-position CLS still aggregates all patches in a single layer. The MLP is a one-hidden-layer square network $64\to64\to64$; both residual branches are added without normalization at that point.
 
 \paragraph{Readout and polynomial RMSNorm.}
-The CLS state is projected and normalized to a 64-dimensional latent,
+The CLS state is projected and normalized to a 64-dimensional latent using root-mean-square normalization (RMSNorm),
 \begin{equation}
 z_f = \mathrm{RMSNorm}_q\big(W_{\mathrm{proj}}x_{f,\mathrm{CLS}}+b_{\mathrm{proj}}\big),
 \quad
 \mathrm{RMSNorm}_q(x) = x\cdot q(r),\quad r=\frac{1}{64}\sum_{j=1}^{64}x_j^2,
 \label{eq:rmsnorm}
 \end{equation}
-where $q(r)=c_0+c_1r+c_2r^2$ with $c_0=0.618797577$, $c_1=-0.028625668$,
-$c_2=0.000450330$. The coefficients were fitted in log-scale on $r\in[0.05,40]$ with
-penalties keeping $q$ positive and bounded on $[0,80]$; the intent is a broad, stable
-normalization rather than a tight inverse-square-root fit. The induced RMS factor
-$\sqrt{r}\,q(r)$ is 0.195 at $r=0.1$, 0.59 at $r=1$, 1.02 at $r=4$, 1.19 at $r=10$, 0.91 at
-$r=30$, 1.23 at $r=40$ and 10.8 at $r=80$; it is close to one roughly on $r\in[3,40]$ and
-attenuates for small $r$. The polynomial satisfies $q(0)=0.619$,
-$\min_{[0,80]}q\approx0.164$ (at $r\approx31.8$; $q$ decreases up to that point and
-increases modestly beyond) and $\max_{[0,80]}q\approx1.21$, so $q$ stays positive and
-bounded over a wide range. This is \emph{not} a uniformly tight approximation of
-$1/\sqrt{r}$ and not a global normalizer: at $r=80$ the effective factor is about 10.8. The
-broad response was chosen because a narrow fit amplifies outlier tokens and destabilizes
-the quadratic network; the operating range is the trained latent distribution, and
-out-of-distribution tokens are a limitation (Section~\ref{sec:limitations}). The same
-polynomial is used in PyTorch and FHE, so there is no approximation gap;
-Section~\ref{sec:fhe-rmsnorm} shows the 4-level (5-level duplicated) evaluation.
+where $q(r)=c_0+c_1r+c_2r^2$ with $c_0=0.618797577$, $c_1=-0.028625668$, $c_2=0.000450330$. The coefficients were fitted in log-scale on $r\in[0.05,40]$ with penalties keeping $q$ positive and bounded on $[0,80]$; the intent is a broad, stable normalization rather than a tight inverse-square-root fit. The induced RMS factor $\sqrt{r}\,q(r)$ is 0.195 at $r=0.1$, 0.59 at $r=1$, 1.02 at $r=4$, 1.19 at $r=10$, 0.91 at $r=30$, 1.23 at $r=40$, and 10.8 at $r=80$. It is close to one roughly on $r\in[3,40]$ and attenuates for small $r$. The polynomial satisfies $q(0)=0.619$, $\min_{[0,80]}q\approx0.164$ (at $r\approx31.8$; $q$ decreases up to that point and increases modestly beyond), and $\max_{[0,80]}q\approx1.21$, so $q$ stays positive and bounded over a wide range.
+
+This is \emph{not} a uniformly tight approximation of $1/\sqrt{r}$, and it is not a global normalizer: at $r=80$ the effective factor is about 10.8. The broad response was chosen because a narrow fit amplifies outlier tokens and destabilizes the quadratic network. The operating range is the trained latent distribution; out-of-distribution tokens are a limitation (Section~\ref{sec:limitations}). The same polynomial is used in PyTorch and FHE, so there is no approximation gap; Section~\ref{sec:fhe-rmsnorm} shows the 4-level (5-level duplicated) evaluation.
 
 \paragraph{Action encoder and predictor.}
-Each 10-dimensional action chunk (5 environment steps $\times$ 2 dimensions) is embedded
-by a bias-free two-layer square MLP,
-$a^{\mathrm{emb}}_t=W_{a2}(W_{a1}a_t)^2$ with $W_{a1}\in\R^{32\times10}$ and
-$W_{a2}\in\R^{64\times32}$. The predictor conditions on actions additively:
+The action encoder embeds each 10-dimensional action chunk (5 environment steps $\times$ 2 dimensions) with a bias-free two-layer square MLP, $a^{\mathrm{emb}}_t=W_{a2}(W_{a1}a_t)^2$, where $W_{a1}\in\R^{32\times10}$ and $W_{a2}\in\R^{64\times32}$. The predictor conditions on actions additively:
 \begin{equation}
 u_t = W_z z_t + W_a a^{\mathrm{emb}}_t + b_u,\qquad t\in\{0,1\},
 \label{eq:cond}
 \end{equation}
-followed by one causal quadratic-attention block (same form as
-Equations~\eqref{eq:qkv}--\eqref{eq:block}, with $T=2$ and causal shifts $0,-1$), a polynomial
-RMSNorm on each token, and an output projection
+After conditioning, one causal quadratic-attention block (same form as Equations~\eqref{eq:qkv}--\eqref{eq:block}, with $T=2$ and causal shifts $0,-1$) runs, followed by a polynomial RMSNorm on each token and an output projection:
 \begin{equation}
 \hat{z}_t = W_{\mathrm{out}}\,\mathrm{RMSNorm}_q\big(\mathrm{Block}(u)_t\big)+b_{\mathrm{out}}.
 \label{eq:predictor}
 \end{equation}
-The next-latent prediction is $\hat{z}_1$; training supervises both $\hat{z}_0$ (target
-latent of frame 1) and $\hat{z}_1$ (target latent of frame 2). Additive conditioning
-replaces \LeWM{}'s AdaLN-zero modulation: it needs only two linear maps and one plaintext
-bias pattern, introduces no per-token multiplicative gating, and keeps the action path
-shallow. The bias-free action encoder matters for the packed layout: zero padding stays
-exactly zero through both layers, since $(W0)^2=0$.
+The next-latent prediction is $\hat{z}_1$; training supervises both $\hat{z}_0$ (target latent of frame 1) and $\hat{z}_1$ (target latent of frame 2). Additive conditioning replaces \LeWM{}'s AdaLN-zero modulation: it needs only two linear maps and one plaintext bias pattern, introduces no per-token multiplicative gating, and keeps the action path shallow. The bias-free action encoder matters for the packed layout: zero padding stays exactly zero through both layers, since $(W0)^2=0$.
 
-\begin{table}[htbp]
-\centering
-\caption{\Tiny{} specification (deployed encoder + action encoder + predictor; teacher
-excluded). Fractions and parameter group totals are in \texttt{research/params\_tiny.csv}
-and were reproduced in the text. The training object carries an unused target-encoder copy
-that is removed before FHE export.}
-\label{tab:tiny-spec}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X@{}}
-\toprule
-Item & Value \\
-\midrule
-Observation & $2\times32\times32\times3$, standardized per channel \\
-Patch / tokens & $8\times8$; 16 patches + CLS ($T=17$) \\
-Model dim / heads & 64 / 1 \\
-Encoder blocks & 1, causal quadratic attention \\
-MLP & $64\to64\to64$, square activation \\
-Action chunk & 10 (frameskip 5 $\times$ 2 dims) \\
-Action encoder & $10\to32\to64$, bias-free, square \\
-Action conditioning & additive $W_z z_t + W_a a^{\mathrm{emb}}_t + b_u$ \\
-Predictor blocks & 1, causal quadratic attention ($T=2$), then RMSNorm$_q$ + out projection \\
-Latent / readout & 64 / CLS $\to$ linear $\to$ RMSNorm$_q$ \\
-Normalization & polynomial RMSNorm $q(r)$, no LayerNorm \\
-Nonlinearities & squares only; no softmax/exp/division \\
-Targets & frozen \LeWM{} teacher (offline) \\
-Student parameters & 82{,}368 \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
-\subsection{Frozen \LeWM{} teacher and targets}
+\subsection{Frozen teacher, targets, and training}
 \label{sec:tiny-teacher}
-The target encoder is the official \LeWM{} ViT-tiny encoder, applied offline and never
-sent to the server. Frames are bilinearly upsampled from 32$\times$32 to 224$\times$224,
-ImageNet-normalized and encoded to a 192-dimensional latent per frame. A fixed random
-projection $G\in\R^{64\times192}$ with entries drawn from $\mathcal{N}(0,1/192)$ (seed
-2026) maps the teacher latent to 64 dimensions, and a fixed scalar $\alpha=0.9912$ (the
-training-set RMS of projected latents) rescales it to unit RMS. The resulting targets
-$z^{\mathrm{tgt}}_0,z^{\mathrm{tgt}}_1,z^{\mathrm{tgt}}_2$ for frames $0,1,2$ are used only for
-training targets and evaluation. The teacher predictor, evaluated on the first two frames,
-projected and divided by $\alpha$, gives the ``teacher predictor'' reference in
-Table~\ref{tab:tiny-latent}; teacher latents give the ``teacher copy'' reference.
-\texttt{scripts/build\_targets.py} implements the construction.
-
-This is a distillation setup, not end-to-end JEPA training from pixels. It has three
-practical advantages: fixed, non-degenerate targets prevent representation collapse
-without an EMA target encoder or SIGReg; the target encoder never needs to be evaluated
-under FHE, matching the standard JEPA practice that the target encoder is training-only;
-and the teacher predictor and teacher latent of the previous frame provide natural
-references in the same 64-dimensional target space. The cost is a teacher bias and a
-dependence on the offline teacher (Section~\ref{sec:limitations}).
-
-\subsection{Loss, anti-collapse and training}
 \label{sec:tiny-train}
-With $z=z_{0:1}$ the context latents and $\hat{z}=\hat{z}_{0:1}$ the predictor outputs,
+\paragraph{Targets.}
+The target encoder is the official \LeWM{} ViT-tiny encoder, applied offline and never sent to the server. Frames are bilinearly upsampled from 32$\times$32 to 224$\times$224, ImageNet-normalized, and encoded to a 192-dimensional latent; a fixed random projection $G\in\R^{64\times192}$ (seed 2026) maps it to 64 dimensions, and a fixed scalar $\alpha=0.9912$ rescales it to unit RMS. The resulting targets $z^{\mathrm{tgt}}_0,z^{\mathrm{tgt}}_1,z^{\mathrm{tgt}}_2$ define training targets and the teacher references in Table~\ref{tab:tiny-latent}; \texttt{scripts/build\_targets.py} implements the construction.
+
+This is a distillation setup, not end-to-end JEPA training from pixels. Fixed, non-degenerate targets prevent collapse without an EMA target encoder or SIGReg, and the target encoder never runs under FHE. The cost is a teacher bias and a dependence on the offline teacher; target construction, alternatives, and training details are in Appendix~\ref{app:training}.
+
+\paragraph{Objective.}
+With $z=z_{0:1}$ the context latents and $\hat{z}=\hat{z}_{0:1}$ the predictor outputs, the loss combines prediction and alignment:
 \begin{equation}
 \mathcal{L} = \frac{1}{2}\sum_{t=0}^{1}\norm{\hat{z}_t - z^{\mathrm{tgt}}_{t+1}}_2^2
 + \lambda\,\frac{1}{2}\sum_{t=0}^{1}\norm{z_t - z^{\mathrm{tgt}}_{t}}_2^2,
 \qquad \lambda=1.0.
 \label{eq:tiny-loss}
 \end{equation}
-The prediction term trains the action encoder and predictor to forecast the next latent in
-the frozen teacher space; the alignment term anchors the context latents to the teacher's
-representation of the same frames, preventing collapse and keeping $z$ in the coordinate
-system in which targets are defined. Because the targets are fixed and non-degenerate, the
-alignment anchor is enough; we did not need an EMA target encoder. We also tried two
-alternatives closer to standard JEPA recipes: a SIGReg-regularized shared-encoder objective
-(as in \LeWM{}) and an EMA target encoder with a prediction-only loss. In our small
-FHE-friendly setting both were unstable or clearly worse, and no configuration was
-retained; we report this honestly rather than claiming the frozen-teacher choice is the
-only anti-collapse mechanism, only that it is the one that worked in our budget.
+The prediction term trains the action encoder and predictor to forecast the next latent in the frozen teacher space. The alignment term anchors the context latents to the teacher's representation of the same frames, preventing collapse and keeping $z$ in the target coordinate system. Because the targets are fixed and non-degenerate, the alignment anchor is sufficient. We also tried a SIGReg-regularized shared-encoder objective and an EMA target encoder; both were unstable or worse in our small setting (Appendix~\ref{app:training}).
 
-Training uses AdamW (lr $10^{-4}$, weight decay $0.02$, betas $(0.9,0.95)$), batch size
-256, linear warmup over 500 steps, cosine decay to 5\% of peak, gradient clipping 1.0 and
-bf16 autocast; the seed is 3072. The run was budgeted for 240 epochs over 30{,}000 training
-windows, with the checkpoint selected by validation MSE on 3{,}000 validation windows.
-Validation MSE was minimized at epoch 60 (0.4433; epoch 61 tied at 0.4437), after which
-training diverged abruptly: validation MSE is $1.48\times10^{21}$ at epoch 62, the first
-non-finite MSE appears at epoch 66, and NaN entries run from epoch 77 to the end (169 of
-240 epochs non-finite). During divergence the alignment loss stays bounded (about 0.48)
-while validation latent standard deviation explodes from 0.76 to $3.85\times10^{39}$, a
-magnitude instability of the unbounded quadratic prediction path rather than directional
-collapse. The epoch-60 checkpoint is a best snapshot, not evidence of stable long-horizon
-training. Earlier ablations were more sensitive: learning rates $\ge1.5\times10^{-4}$ or
-alignment weights $\ge2$ diverged earlier. The checkpoint is 342~KB
-(\texttt{runs/h\_a1\_wd02}, copied to \texttt{runs/tiny}); the 240-epoch run took about
-365~s on an H20. Validation is used for both checkpoint selection and reporting, and the
-FHE samples are drawn from it; there is no separate test split
-(Section~\ref{sec:limitations}).
+\paragraph{Training.}
+Training uses AdamW (lr $10^{-4}$, weight decay $0.02$, betas $(0.9,0.95)$), batch size 256, 500 warmup steps, cosine decay, gradient clipping 1.0, bf16, and seed 3072, over a 240-epoch budget. Validation MSE was minimized at epoch 60 (0.4433; epoch 61 was essentially tied at 0.4437), after which the run diverged abruptly. Validation MSE reached $1.48\times10^{21}$ at epoch 62; 169 of the 240 epochs were non-finite (6 infinite, 163 NaN). The epoch-60 checkpoint is a best snapshot, not evidence of stable long-horizon training; the full training log, divergence analysis, and ablations are in Appendix~\ref{app:training}.
 
-\subsection{Data and statistics}
+\subsection{Data and evaluation setup}
 \label{sec:tiny-data}
-The data-generating process is described in Section~\ref{sec:bg-lewm}: 600 episodes split
-into 500 training, 60 validation and 40 teacher-evaluation episodes, giving 30{,}000
-training and 3{,}000 validation windows of three frames, two 10-dimensional action chunks
-and three 7-dimensional states, plus 128 windows at 224$\times$224 for the teacher. On the
-training split, the per-channel pixel mean is $(0.9637,0.9756,0.9693)$ and standard
-deviation $(0.1065,0.0728,0.0863)$ on the $[0,1]$ scale; 10-dimensional action chunks have
-mean $\approx0.002$ and standard deviation $\approx0.5$; the 7-dimensional state has mean
-$(260.79,254.97,261.12,254.91,3.095,1.226,0.585)$ and standard deviation
-$(140.4,139.7,135.9,137.7,1.85,186.5,186.6)$. Inputs are standardized per channel with
-these statistics in training and client preprocessing; the statistics are in
-\texttt{data/pusht\_stats.json}. Sixteen FHE test samples were exported from the validation
-split without replacement (seed 42); Experiment~1 reports 12 of them. The ablation file
-contains one context and 32 perturbed next-action candidates (candidate 0 is the true
-action; candidates 1--31 add isotropic Gaussian noise of standard deviation 0.5), with
-plaintext reference predictions (\texttt{runs/tiny/fhe\_eval\_samples.npz},
-\texttt{runs/tiny/fhe\_ablation.npz}).
+The 600-episode PushT corpus of Section~\ref{sec:bg-lewm} gives 30{,}000 training and 3{,}000 validation windows plus 128 teacher-evaluation windows. Inputs are standardized with fixed training-split statistics (\texttt{data/pusht\_stats.json}; values in Appendix~\ref{app:stats}), and the same statistics are applied in client preprocessing. Sixteen FHE test samples were exported from the validation split (seed 42); Experiment~1 reports 12. The packing set contains one context and 32 next-action chunks (one recorded, 31 perturbed; not realized futures); it is used only for packing and numerical consistency. The independent 80-episode PushT test set (base seed 10000) is used only for the plaintext next-action control of Section~\ref{sec:action-control}; it was not used for training, selection, normalization, target fitting, or FHE samples. Seed lists and protocol details are in Appendix~\ref{app:repro} and Appendix~\ref{app:protocols}.
 
 \subsection{Plaintext results}
 \label{sec:tiny-results}
-Table~\ref{tab:tiny-latent} reports next-latent prediction on the 3{,}000 validation
-windows in the unit-RMS 64-dimensional target space. \Tiny{} reaches MSE 0.4433 and cosine
-0.6969, versus 0.5474 / 0.6336 for a context-copy baseline (the context encoder's latent of
-frame 1): a 19.0\% MSE reduction and +0.063 cosine, showing that the action-conditioned
-predictor learns a non-trivial transition. Against the mean-latent baseline (0.8618 /
-0.3512) the MSE reduction is 48.6\%. The teacher latent copy (0.1904 / 0.8960) and teacher
-predictor (0.1135 / 0.9372) are much stronger: \Tiny{} is 2.33$\times$ the teacher-copy MSE
-and 3.91$\times$ the teacher-predictor MSE. These references live in the same target space
-and are fair upper references, not deployed FHE baselines; the gap is the adaptation cost
-of the small FHE-friendly architecture and its 32$\times$32, two-frame input. We do not
-claim \LeWM{} parity; the native 224$\times$224 \LeWM{} MSE (0.0944, Appendix~
-\ref{app:tables}) is in the 192-dimensional teacher space and is not directly comparable.
+\Tiny{} outperforms context copy on next-latent prediction. Over the 3{,}000 validation windows in the unit-RMS 64-dimensional target space, it reaches MSE 0.4433 and cosine 0.6969, versus 0.5474 / 0.6341 for a context-copy baseline (the context encoder's latent of frame 1; Table~\ref{tab:tiny-latent}). That is a 19.0\% MSE reduction and +0.063 cosine, so the encoder--predictor path learns a non-trivial transition beyond context copy. This comparison does not identify the source of the gain. The independent next-action control finds no reliable benefit from the recorded next action (Section~\ref{sec:action-control}). Against the mean-latent baseline (0.8618 / 0.3512), the MSE reduction is 48.6\%.
+
+The teacher latent copy (0.1904 / 0.8960) and teacher predictor (0.1135 / 0.9372) are much stronger: \Tiny{} is 2.33$\times$ the teacher-copy MSE and 3.91$\times$ the teacher-predictor MSE. These references live in the same target space and are fair upper references, not deployed FHE baselines; the gap is the adaptation cost of the small FHE-friendly architecture and its 32$\times$32, two-frame input. We do not claim \LeWM{} parity; the native 224$\times$224 \LeWM{} MSE (0.0944, Appendix~\ref{app:tables}) is in the 192-dimensional teacher space and is not directly comparable.
 
 \begin{table}[htbp]
 \centering
-\caption{Next-latent prediction on the 3{,}000-window validation split, in the unit-RMS
-64-dimensional target space (lower MSE/rel.\ L2 is better; higher cosine is better).
-Context copy uses $z_1$ from the \Tiny{} context encoder; teacher copy uses the frozen
-\LeWM{} latent of frame 1; teacher predictor is \LeWM{}'s predictor output at token 1,
-projected into target space. \Tiny{} is the predictor output at token 1. From
-\texttt{runs/tiny/metrics.json}.}
+\caption{Next-latent prediction on the 3{,}000-window validation split in the unit-RMS 64-dimensional target space. Context copy uses $z_1$ from the \Tiny{} context encoder; teacher copy uses the frozen \LeWM{} latent of frame 1; teacher predictor is \LeWM{}'s predictor output at token 1, projected into target space. \Tiny{} is the predictor output at token 1. From \texttt{runs/tiny/metrics.json}.}
 \label{tab:tiny-latent}
 \small
 \setlength{\tabcolsep}{6pt}
@@ -242,7 +91,7 @@ projected into target space. \Tiny{} is the predictor output at token 1. From
 Method & MSE & Rel.\ L2 & Cosine \\
 \midrule
 \textbf{\Tiny{} (predicted $\hat{z}_1$)} & \textbf{0.4433} & \textbf{0.6446} & \textbf{0.6969} \\
-Context copy ($z_1$) & 0.5474 & 0.7267 & 0.6336 \\
+Context copy ($z_1$) & 0.5474 & 0.7275 & 0.6341 \\
 Teacher latent copy & 0.1904 & 0.3716 & 0.8960 \\
 Teacher predictor (\LeWM{}) & 0.1135 & 0.2897 & 0.9372 \\
 Mean-latent baseline & 0.8618 & 0.9339 & 0.3512 \\
@@ -250,38 +99,4 @@ Mean-latent baseline & 0.8618 & 0.9339 & 0.3512 \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:tiny-probe} reports the state probe: a ridge regressor is fitted on the
-training split's teacher target latents and their associated 7-dimensional states, then
-applied to each candidate latent; we report mean $L_2$ error in raw state units against
-the true next state. \Tiny{} yields 278.0, improving on context copy (288.2) and far better
-than keeping the true state (344.6), but trailing teacher copy (268.9), teacher predictor
-(263.8) and the target-latent oracle (260.2). The ordering is consistent with the
-latent-space results: \Tiny{} carries genuine predictive information about the next state
-beyond copying, and the remaining gap to the oracle (17.8 state units) is a limitation of
-the small model rather than a failure of the encrypted path. The probe is a linear readout
-in a random 64-dimensional projection of the teacher space and uses a different protocol
-from the native-224 \LeWM{} probe (fixed ridge fit on teacher train latents in raw units
-here, versus 5-fold CV in standardized units for \LeWM{}); the two are not comparable.
-
-\begin{table}[htbp]
-\centering
-\caption{State-probe error on the validation split: ridge regression from a 64-dimensional
-latent to the 7-dimensional PushT state, mean $L_2$ in raw state units (lower is better).
-The probe is fit on training-split teacher target latents; ``true-state keeping'' uses the
-previous raw state as prediction. From \texttt{runs/tiny/metrics.json}.}
-\label{tab:tiny-probe}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}lc@{}}
-\toprule
-Latent source & State-probe $L_2$ (raw units) \\
-\midrule
-\textbf{\Tiny{} predicted $\hat{z}_1$} & \textbf{278.0} \\
-Context-copy latent $z_1$ & 288.2 \\
-Teacher latent copy & 268.9 \\
-Teacher predictor (\LeWM{}) & 263.8 \\
-Target-latent oracle & 260.2 \\
-True-state keeping (previous state) & 344.6 \\
-\bottomrule
-\end{tabular}
-\end{table}
+The state probe gives a consistent picture (Table~\ref{tab:tiny-probe}, Appendix~\ref{app:tables}). A ridge regressor fitted on training-split teacher target latents and their 7-dimensional states yields a mean $L_2$ error of 278.0 raw state units for \Tiny{}. This improves on context copy (288.2) and is far better than keeping the true state (344.6), but trails teacher copy (268.9), teacher predictor (263.8), and the target-latent oracle (260.2). \Tiny{} therefore carries genuine predictive information about the next state beyond copying, and the remaining gap to the oracle (17.8 state units) is a limitation of the small model rather than a failure of the encrypted path. The probe is a linear readout in a random 64-dimensional projection of the teacher space. It uses a different protocol from the native-224 \LeWM{} probe (fixed ridge fit on teacher train latents in raw units here, versus 5-fold cross-validation in standardized units for \LeWM{}), so the two are not comparable.

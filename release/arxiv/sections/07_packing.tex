@@ -1,152 +1,45 @@
 \section{Latent-State Reuse and Multi-Action Packing}
 \label{sec:packing}
 
+One encrypted context can serve up to 32 action chunks in a single packed predictor pass. This section defines three recipes for such multi-action queries, derives their cost model, and proves that packing preserves each chunk's prediction.
+
 \subsection{Recipes and cost model}
 \label{sec:pack-defs}
-A common JEPA query is a \emph{score}: the client has one context $(x_0,x_1)$ and wants
-the predicted next latent for $B$ candidate action pairs $\{(a_0,a_1^{(b)})\}_{b=1}^{B}$,
-for example to rank sampled actions. We define three recipes, all using the same
-encrypted graph and keys:
+A common JEPA query is a \emph{multi-action evaluation}: the client has one context $(x_0,x_1)$ and wants the predicted next latent for $B$ action pairs $\{(a_0,a_1^{(b)})\}_{b=1}^{B}$. The chunks may be recorded, perturbed, or hypothetical; nothing below assumes that they are realized futures or that they can be ranked reliably. We define three recipes, all using the same encrypted graph and keys:
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Naive:} run the full pipeline independently per candidate,
-  $B\times(\text{encoder}+\text{action encoder}+\text{predictor})$. The client uploads one
-  context ciphertext and $B$ action ciphertexts (each carrying both action chunks of one
-  candidate), and receives $B$ output ciphertexts. In our implementation the context
-  ciphertext is uploaded once even for Naive, so Naive and Reuse have identical client
-  communication and differ only in server computation.
-  \item \textbf{Reuse:} run the encoder once to obtain $(z_0,z_1)$, then
-  $B\times(\text{action encoder}+\text{predictor})$; upload one context and $B$ action
-  ciphertexts; download $B$ outputs. Reuse removes the $B-1$ repeated encoder passes.
-  \item \textbf{Packed:} run the encoder once, the action encoder once on all $B$ action
-  pairs in one ciphertext, and the predictor once on all candidates in the same ciphertext.
-  Upload one context and one packed action ciphertext; download one output ciphertext. The
-  packed graph is built for $B_{\max}=32$ and always evaluates 96 active token blocks; the
-  client extracts the first $B$ predictions.
+  \item \textbf{Naive:} run the full pipeline independently per chunk, $B\times(\text{encoder}+\text{action encoder}+\text{predictor})$. The client uploads one context ciphertext and $B$ action ciphertexts (each carrying both action chunks), and receives $B$ output ciphertexts. In our implementation the context ciphertext is uploaded once even for Naive, so Naive and Reuse have identical client communication and differ only in server computation.
+  \item \textbf{Reuse:} run the encoder once to obtain $(z_0,z_1)$, then $B\times(\text{action encoder}+\text{predictor})$; upload one context and $B$ action ciphertexts; download $B$ outputs. Reuse removes the $B-1$ repeated encoder passes.
+  \item \textbf{Packed:} run the encoder once, the action encoder once on all $B$ action pairs in one ciphertext, and the predictor once on all chunks in the same ciphertext. Upload one context and one packed action ciphertext; download one output ciphertext. The packed graph is built for $B_{\max}=32$ and always evaluates 96 addressed blocks (64 token-bearing and 32 zero pads); the client extracts the first $B$ predictions.
 \end{itemize}
 
-Let $C_E,C_A,C_P$ be the costs of encoder, action encoder and predictor for one
-context/candidate, and $C_E^{\mathrm{rep}}=C_E+C_{\mathrm{rep}}$ the encoder with the
-five-rotation replication step ($C_{\mathrm{rep}}$ is negligible: five rotations and five
-additions, no level and no ct--ct product). Then
+Let $C_E,C_A,C_P$ be the costs of encoder, action encoder, and predictor for one context/chunk, and $C_E^{\mathrm{rep}}=C_E+C_{\mathrm{rep}}$ the encoder with the five-rotation replication step ($C_{\mathrm{rep}}$ is negligible: five rotations and five additions, no level and no ct--ct product). Then
 \begin{align}
 C_{\mathrm{Naive}}(B) &= B\,(C_E+C_A+C_P), \label{eq:cost-naive}\\
 C_{\mathrm{Reuse}}(B) &= C_E + B\,(C_A+C_P), \label{eq:cost-reuse}\\
 C_{\mathrm{Packed}}(B) &= C_E^{\mathrm{rep}} + C_A + C_P \qquad (B\le32), \label{eq:cost-packed}
 \end{align}
-where packed cost is independent of $B\le32$ because the circuit is fixed at $B_{\max}=32$.
-The slot budget explains the bound: each candidate needs three 256-slot blocks (two tokens
-plus a zero pad), so 32 candidates occupy 96 of 128 blocks; $B>32$ would need multiple
-ciphertexts or a different layout and is not implemented. Packed uses one ciphertext for
-one context plus up to 32 candidates; there is no batching across contexts, clients or
-queries.
+Packed cost is independent of $B\le32$ because the circuit is fixed at $B_{\max}=32$. The slot budget explains the bound: each chunk needs three 256-slot blocks (two tokens plus a zero pad), so 32 chunks occupy 96 of 128 blocks. A larger $B$ would need multiple ciphertexts or a different layout and is not implemented. Packed uses one ciphertext for one context plus up to 32 chunks; there is no batching across contexts, clients, or queries.
 
-At $B=32$ the operation counts and communication follow from Tables~\ref{tab:ops}
-and~\ref{tab:pack-cost}. Naive executes 32 full passes; Reuse one encoder and 32
-action/predictor passes; Packed one encoder, one action encoder and one predictor, plus
-replication. In rotations, Packed uses 507 versus 16{,}064 (Naive) and 6{,}144 (Reuse), a
-reduction of 96.8\% and 91.7\%; ct--pt reductions are 96.9\% and 93.4\%, ct--ct reductions
-96.9\% and 79.5\%. Client communication at $B=32$ drops from approximately
-$(1+32)\times30.4$~MB $\approx1.00$~GB upload and $32\times1.05$~MB $\approx33.6$~MB
-download (Naive/Reuse) to 60.83~MB upload and 1.05~MB download (Packed), about 16.5$\times$
-less upload and 32$\times$ less download. These byte figures are derived from the measured
-fresh/output ciphertext sizes; exact per-recipe measurements are recorded in Experiment~3.
+At $B=32$, packing reduces both rotations and communication (Tables~\ref{tab:ops} and~\ref{tab:pack-cost}, Appendix~\ref{app:tables}). Naive executes 32 full passes, Reuse one encoder and 32 action/predictor passes, and Packed one encoder, one action encoder, and one predictor, plus replication. In rotations, Packed uses 507 versus 16{,}064 (Naive) and 6{,}144 (Reuse), a reduction of 96.8\% and 91.7\%. Client communication at $B=32$ drops from approximately $(1+32)\times30.4$~MB $\approx1.00$~GB upload and $32\times1.05$~MB $\approx33.6$~MB download (Naive/Reuse) to 60.83~MB upload and 1.05~MB download (Packed), about 16.5$\times$ less upload and 32$\times$ less download. These byte figures are derived from the measured fresh and output ciphertext sizes; exact per-recipe measurements are in Experiment~3.
 
-Using the tuned clean single-candidate component times (134.93~s encoder, 20.49~s action
-encoder, 40.89~s predictor; Table~\ref{tab:split}), the cost model predicts about
-6{,}300~s for Naive at $B=32$, about 2{,}100~s for Reuse, and about 196~s for Packed (the
-single-candidate evaluation plus five replication rotations), i.e.\ expected speedups of
-about 32$\times$ over Naive and 10.7$\times$ over Reuse. These are \emph{derived projections},
-not measurements; the measured sweep (Table~\ref{tab:exp3-lat}) gives 5{,}928.7~s,
-2{,}051.1~s and 185.7~s, i.e.\ 31.9$\times$ and 11.0$\times$. Rotation-count
-ratios are not wall-clock speedups: the encoder is not repeated in Reuse and rotations are
-only 18.8\% of the tuned per-operation time (Section~\ref{sec:exp2}). Packing amortizes
-repeated predictor/action work, not the whole pipeline by $B\times$.
 
-\begin{table}[htbp]
-\centering
-\caption{Deterministic cost at $B=32$ for the three recipes. Operation counts are derived
-from the measured component counts in \texttt{research/operator\_profile.csv}; the packed
-row is a simulated packed graph. Upload/download are derived from measured ciphertext sizes
-(30.4~MB fresh, 1.05~MB output; single upload 60.83~MB); measured per-recipe bytes and
-wall-clock times are reported in Experiment~3. ``---'' marks not applicable.}
-\label{tab:pack-cost}
-\small
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Recipe ($B=32$) & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & upload & download \\
-\midrule
-Naive & 50{,}016 & 576 & 45{,}440 & 1{,}280 & 832 & 16{,}064 & $\approx$1.00 GB & $\approx$33.6 MB \\
-Reuse & 22{,}302 & 297 & 21{,}601 & 195 & 212 & 6{,}144 & $\approx$1.00 GB & $\approx$33.6 MB \\
-Packed & 1{,}568 & 18 & 1{,}420 & 40 & 26 & 507 & 60.83 MB & 1.05 MB \\
-\bottomrule
-\end{tabular}
-\end{table}
+Using the tuned (OMP=8) single-chunk component times (Table~\ref{tab:split}), the cost model predicts about 6{,}300~s for Naive at $B=32$, about 2{,}100~s for Reuse, and about 196~s for Packed (the single-chunk evaluation plus five replication rotations). These are derived projections, not measurements. The measured sweep (Table~\ref{tab:exp3-lat}) gives 5{,}928.7~s, 2{,}051.1~s, and 185.7~s; the $B=32$ Naive and Reuse baselines are themselves extrapolated from measured components, since Reuse is measured directly only at $B=2$ and $B=4$ and Naive only at $B=2$. Experiment~3 reports the directly measured versus-Reuse speedups, 1.35$\times$ at $B=2$ and 1.94$\times$ at $B=4$, alongside these extrapolated cells. Packing amortizes repeated action-encoder and predictor work; it is not a $B\times$ wall-clock speedup, because Reuse already removes repeated encoder calls and rotations are only 18.8\% of measured operation time under OMP=8 (Section~\ref{sec:exp2}).
 
 \subsection{Correctness invariance of the packed layout}
 \label{sec:pack-correct}
 \begin{lemma}[Packed-is-single]
 \label{lem:packed}
-For any $B\le32$, after replication and before the predictor, blocks $3b$ and $3b+1$
-contain the duplicated context latents $[z_0,z_0]$ and $[z_1,z_1]$ for every $b=0,\dots,31$,
-blocks $3b+2$ are zero and all other blocks are zero. For each candidate $b$, predictor
-token $t\in\{0,1\}$ at block $3b+t$ has the same value as in the single-candidate layout
-(block $t$), and the prediction at block $3b+1$ equals the single-candidate prediction at
-block 1, up to CKKS noise.
+For any $B\le32$, after replication and before the predictor, blocks $3b$ and $3b+1$ contain the duplicated context latents $[z_0,z_0]$ and $[z_1,z_1]$ for every $b=0,\dots,31$. Blocks $3b+2$ are zero, as are all remaining blocks. For each chunk $b$, predictor token $t\in\{0,1\}$ at block $3b+t$ has the same value as in the single-chunk layout (block $t$); the prediction at block $3b+1$ equals the single-chunk prediction at block 1, up to CKKS noise.
 \end{lemma}
 \begin{proof}[Proof sketch]
-The encoder sees the same two frames as in the single layout; CLS states are gathered to
-blocks 0 and 1, projected and normalized, giving $(z_0,z_1)$. The replication tree
-$x\leftarrow x+R_{-3L}x$, then $R_{-6L},R_{-12L},R_{-24L},R_{-48L}$ copies blocks 0,1 to
-$(3b,3b+1)$ and leaves other blocks zero: step $k$ doubles the populated span from
-$3\cdot2^{k-1}$ to $3\cdot2^k$ blocks, and blocks $3b+2$ receive only zero. The action
-encoder is block-local (two-sided linear layers, a square, no biases), so candidate $b$'s
-embeddings depend only on its own action chunks. The predictor is block-local: the block
-sum runs inside each 256-slot block, RMSNorm is per-token within a block, and the only
-cross-block operation is the causal shift $-L$. Token 1 at block $3b+1$ reads blocks
-$3b+1$ and $3b$; token 0 at block $3b$ reads block $3b$ and block $3b-1$, which is the zero
-pad $3(b-1)+2$ of the previous candidate (or unused zero block 127 for $b=0$). Zero blocks
-stay zero through every quadratic attention and square activation because $f(0)=0$, and
-bias patterns are zero on padding blocks. No candidate reads another candidate's token, so
-the computation at blocks $3b,3b+1$ equals the single-candidate computation at blocks 0,1.
+The encoder sees the same two frames as in the single layout; CLS states are gathered to blocks 0 and 1, projected and normalized, giving $(z_0,z_1)$. The replication tree $x\leftarrow x+R_{-3L}x$, then $R_{-6L},R_{-12L},R_{-24L},R_{-48L}$ copies blocks 0,1 to $(3b,3b+1)$ and leaves other blocks zero: step $k$ doubles the populated span from $3\cdot2^{k-1}$ to $3\cdot2^k$ blocks, and blocks $3b+2$ receive only zero.
+
+The action encoder is block-local (two-sided linear layers, a square, no biases), so chunk $b$'s embeddings depend only on its own action chunks. The predictor is block-local: the block sum runs inside each 256-slot block, RMSNorm is per-token within a block, and the only cross-block operation is the causal shift $-L$. Token 1 at block $3b+1$ reads blocks $3b+1$ and $3b$; token 0 at block $3b$ reads block $3b$ and block $3b-1$, which is the zero pad $3(b-1)+2$ of the previous chunk (or unused zero block 127 for $b=0$). Zero blocks stay zero through every quadratic attention and square activation because $f(0)=0$, and bias patterns are zero on padding blocks. No chunk reads another chunk's token, so the computation at blocks $3b,3b+1$ equals the single-chunk computation at blocks 0,1.
 \end{proof}
 
-The same argument covers the replicated encoder: replication is applied after the encoder,
-so the encoder sees the single-layout input and output; it adds only the five rotations of
-the copy tree. The slot simulator verifies the folded arithmetic against PyTorch to
-$3.05\times10^{-7}$ maximum absolute error for both single and packed $B=5$ configurations,
-and the packed graph is built from the same operators. The packed FHE run with trained
-weights and the per-candidate comparison to plaintext outputs are recorded in Experiment~3:
-all packed candidates ($B=1,\dots,32$) match their plaintext references with cosine at least
-$0.999999999$ and relative L2 at most $3.87\times10^{-5}$, so the packed FHE layout is
-numerically correct as well as structurally equivalent.
+The same argument covers the replicated encoder. Replication is applied after the encoder, so the encoder sees the single-layout input and output; the packed layout adds only the five rotations of the copy tree. The packed FHE run with trained weights and the per-chunk comparison to plaintext outputs are recorded in Experiment~3. All packed action chunks ($B=1,\dots,32$) match their plaintext references with cosine at least $0.999999999$ and relative L2 at most $3.87\times10^{-5}$, so the packed FHE layout is numerically correct as well as structurally equivalent.
 
-A consequence of the fixed $B_{\max}=32$ circuit is that a packed request always performs
-the work of 32 candidates. For $B<32$, unused action slots are zero; the server still
-evaluates 96 token blocks, and the client reads only the first $B$ predictions from blocks
-$3b+1$. This is why packed server work is independent of $B\le32$ in
-Equation~\eqref{eq:cost-packed}. The current request header carries $B$; a deployment wishing to
-hide the candidate count can omit $B$ and let the client read its $B$ predictions, at the
-cost of computing the fixed 32-candidate circuit for every query. Hiding $B$ is not
-implemented.
+\paragraph{Scope.}
+A packed request always performs the work of 32 chunks. For $B<32$, unused action slots are zero; the server still evaluates 96 addressed blocks (64 token-bearing and 32 zero pads), and the client reads only the first $B$ predictions from blocks $3b+1$. The request header currently carries $B$; a deployment wishing to hide the chunk count can omit $B$ and let the client read its $B$ predictions, at the cost of computing the fixed circuit for every query. Hiding $B$ is not implemented.
 
-\subsection{What is not claimed}
-\label{sec:pack-not}
-\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=1pt,topsep=2pt]
-\item There is no batching across different contexts, clients or queries: all $B$ candidates
-share one context and one ciphertext.
-\item Key generation, key serialization, evaluation-key load (6.05~GB) and server graph
-construction are one-time costs and are not amortized by Packed.
-\item $B\le32$; larger $B$ would need multiple ciphertexts or a redesigned layout.
-\item The packed server circuit is fixed at $B_{\max}=32$ and the current header still
-exposes $B$; runtime is independent of $B\le32$, but $B$ is not hidden by the implemented
-protocol.
-\item There is no circuit privacy: the server knows the recipe and that a scoring query is
-being made.
-\item Packed evaluation scores $B$ one-step candidate actions; it is not planning or
-multi-step rollout, and no goal-conditioned cost or policy is computed.
-\item Correctness invariance is a statement about the layout and folded arithmetic; it does
-not improve model accuracy or imply the candidate scores are meaningful for control.
-\item No ciphertext compression or multi-query amortization is implemented: each query
-uploads 60.83~MB of fresh ciphertexts.
-\end{enumerate}
+Packed evaluation returns $B$ next-latent predictions for $B$ action chunks; it is not planning or multi-step rollout, and no goal-conditioned cost or policy is computed. Experiment~3 is a packing and numerical-consistency test on one recorded action plus 31 perturbed action chunks, not a chunk-quality or action-ranking benchmark. Key generation, key serialization, evaluation-key load (6.05~GB), and server graph construction are one-time costs not amortized by Packed; there is no circuit privacy, no cross-context batching, and no ciphertext compression. Section~\ref{sec:limitations} collects the remaining boundaries.

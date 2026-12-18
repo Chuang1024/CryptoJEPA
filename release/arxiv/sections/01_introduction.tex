@@ -1,135 +1,170 @@
 \section{Introduction}
 \label{sec:intro}
 
-A world model learns a predictive representation of its environment for forecasting,
-planning and control. Joint-Embedding Predictive Architectures (JEPAs) predict in
-representation space rather than pixel space: a context encoder maps observations to
-latents, a predictor maps context latents (and, in action-conditioned world models,
-actions) to future latents, and a target encoder supplies training targets. The family
-spans images (I-JEPA~\cite{assran2023ijepa}), video (V-JEPA~\cite{bardes2024vjepa},
-V-JEPA~2~\cite{assran2025vjepa2}), vision--language prediction
-(VL-JEPA~\cite{chen2026vljepa}) and action-conditioned latent world models such as
-\LeWM{}~\cite{maes2026lewm}, which combines SIGReg~\cite{balestriero2025lejepa} with an
-action-conditioned predictor trained end-to-end from pixels. A deployed JEPA call is not
-a classifier: it runs a visual context encoder $E_\theta$, an action encoder $A_\phi$ and
-an action-conditioned predictor $P_\psi$ to map private observations $x$ and actions $a$
-to a predicted latent $\hat{z}=P_\psi(E_\theta(x),A_\phi(a))$; the target encoder is needed
-only for training.
+A world model learns a predictive representation of its environment for forecasting, planning, and control. Joint-Embedding Predictive Architectures (JEPAs) predict in representation space rather than pixel space: a context encoder maps observations to latents, an action encoder conditions on control inputs, and a latent predictor forecasts future latents; a target encoder supplies training targets. The family spans images~\cite{assran2023ijepa}, video~\cite{bardes2024vjepa,assran2025vjepa2}, vision--language prediction~\cite{chen2026vljepa}, and action-conditioned latent world models such as \LeWM~\cite{maes2026lewm}.
 
-This interface creates a privacy problem that encryption at rest does not solve. Visual
-observations are often sensitive (homes, clinics, factories, vehicles), actions can reveal
-proprietary control policies or user behavior, and latent states are not innocuous:
-I-JEPA embeddings can be inverted to reconstruct images~\cite{yxh2025ijepainversion},
-federated LeJEPA representations have been studied for gradient-inversion
-leakage~\cite{kharoh2026jepaprivacy}, and adversarial goal images, backdoors, plan
-verification and watermarking have been studied for latent world
-models~\cite{bhonsikar2026spoofing,riano2026worldlies,tian2026roundtrip,parameshwaran2026dwm,comi2026gait}.
-An outsourced JEPA server should evaluate the model on encrypted inputs and return an
-encrypted prediction, learning neither the inputs, the actions, the intermediate latents
-nor the predicted latent.
+A deployed JEPA call is not a classifier: it runs a visual context encoder $E_\theta$, an action encoder $A_\phi$, and an action-conditioned predictor $P_\psi$ to map private observations $x$ and actions $a$ to a predicted latent $\hat z=P_\psi(E_\theta(x),A_\phi(a))$. The target encoder is needed only for training.
 
-Fully homomorphic encryption (FHE) fits this two-party setting. With
-CKKS~\cite{cheon2017ckks} in OpenFHE~\cite{albadawi2022openfhe}, a client encrypts its
-inputs under its own secret key, sends ciphertexts to a server holding only public keys
-and public weights, and decrypts the returned ciphertext; the server never sees the
-secret key, never decrypts, and the protocol is non-interactive after key setup.
-FHE-based private inference is mature: CryptoNets~\cite{dowlin2016cryptonets} and
-Gazelle~\cite{juvekar2018gazelle} were followed by transformer systems such as
-THE-X~\cite{chen2022thex}, Iron~\cite{hao2022iron}, BOLT~\cite{pang2024bolt},
-NEXUS~\cite{zhang2025nexus}, PowerFormer~\cite{park2025powerformer},
-CipherFormer~\cite{wang2024cipherformer}, BLB~\cite{xu2025blb},
-CipherFlow~\cite{zhang2026cipherflow} and MOAI~\cite{zhang2026moai}, and by MPC systems
-such as PrivFormer~\cite{akimoto2023privformer} and MPCViT~\cite{zeng2023mpcvit} (see
-Table~\ref{tab:related}). These target classification, retrieval or language
-inference. None implements or evaluates a JEPA: none pairs a visual context encoder with
-an action encoder and an action-conditioned latent predictor, and none returns an
-encrypted latent for downstream use. Privacy-adjacent JEPA and SSL works are near-misses:
-Lensemble studies federated JEPA \emph{training} with deferred cryptographic
-proofs~\cite{bakhta2026lensemble}; BYOL privacy simulates HE only for gradient
-aggregation~\cite{riad2025byolprivacy}; Poly-GRACE is HE-compatible but does not run
-encrypted execution~\cite{pandey2025polygrace}; encrypted-domain SSL for retrieval uses
-JPEG-compliant encryption rather than FHE~\cite{kabir2026emf}; and encrypted control/RL
-systems encrypt low-dimensional dynamics or policies, not visual
-JEPAs~\cite{alexandru2018cloudmpc,kong2026hernnmpc,suh2025rerl,holaza2026encryptedmpc}.
-A companion novelty audit (arXiv, IACR ePrint, OpenAlex, OpenReview, GitHub, web search;
-324 raw query entries plus a targeted 12-query final-design re-audit; 49 verified
-references; search closed 15 December 2026) found no direct prior work implementing
-end-to-end FHE inference for a JEPA, while documenting access limitations and concurrent
-work risk. We therefore say \emph{to the best of our knowledge, after a systematic audit
-of 49 verified references,} \CJEPA{} is the first end-to-end FHE inference system for a
-JEPA---first, not necessarily fastest.
+This inference interface creates a privacy problem that encryption at rest does not solve: visual observations are often sensitive (homes, clinics, factories, vehicles), and actions can reveal proprietary control policies or user behavior. Latent states are not innocuous either: I-JEPA embeddings can be inverted to reconstruct images~\cite{yxh2025ijepainversion}, and federated LeJEPA representations have been studied for gradient-inversion leakage~\cite{kharoh2026jepaprivacy}. Adversarial goal images, backdoors, plan verification, and watermarking have also been studied for latent world models~\cite{bhonsikar2026spoofing,riano2026worldlies,tian2026roundtrip,parameshwaran2026dwm,comi2026gait}. An outsourced JEPA server should therefore evaluate the model on encrypted inputs and return an encrypted prediction, learning neither the inputs, the actions, the intermediate latents, nor the predicted latent.
 
-Three co-designed pieces make the system work. First, an FHE-friendly JEPA architecture:
-standard JEPA blocks use softmax attention, LayerNorm, GELU/ReLU and AdaLN conditioning,
-which are expensive or unstable under leveled CKKS. We co-design \Tiny{} (82{,}368
-parameters) with causal quadratic attention ($a_{ij}=s_{ij}^2$, no softmax), square
-activations, additive action conditioning, bias-free action encoding and a shared
-degree-2 polynomial RMSNorm. Second, a CKKS engine and slot layout that evaluate the graph
-within a fixed level budget: a duplicated-state cyclic BSGS layout, block-sum attention
-with mask-free causal padding, a two-sided BSGS patch embedding, and a polynomial RMSNorm
-evaluated by the same polynomial in PyTorch and FHE. Third, JEPA-specific amortization: a
-client scoring several candidate action chunks against one context runs the encoder once,
-and all candidates can share one packed predictor ciphertext (Naive, Reuse and Packed
-recipes; $B\le32$).
+Fully homomorphic encryption (FHE), here in its leveled, non-bootstrapped CKKS form, fits this two-party setting. With the Cheon--Kim--Kim--Song (CKKS) scheme~\cite{cheon2017ckks} in OpenFHE~\cite{albadawi2022openfhe}, a client encrypts its inputs under its own secret key, sends ciphertexts to a server holding only public keys and public weights, and later decrypts the returned ciphertext. The server never sees the secret key and never decrypts; the protocol is non-interactive after key setup.
 
-\paragraph{Contributions.}
-\begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
-  \item \textbf{First end-to-end FHE JEPA inference (scoped).} A two-party, semi-honest
-  CKKS protocol in which the client holds $sk$ and only resizes, standardizes, patchifies
-  and encrypts; the server evaluates the visual context encoder, action encoder and
-  action-conditioned predictor on ciphertexts and returns an encrypted latent. The target
-  encoder is offline (training/evaluation only) and is not in the encrypted graph. The
-  claim is qualified by the audit and is a first-system claim, not a speed claim.
-  \item \textbf{\Tiny{}, an FHE-friendly JEPA.} An 82{,}368-parameter JEPA with 8$\times$8
-  patches, a 17-token causal encoder block, single-head quadratic attention, square MLP,
-  bias-free $10\to32\to64$ action encoder, additive action conditioning, one predictor
-  block and a degree-2 polynomial RMSNorm. On PushT it lowers next-latent MSE by 19.0\%
-  over context copy (0.4433 vs.\ 0.5474; cosine 0.6969 vs.\ 0.6336) and remains far from
-  its \LeWM{} teacher (0.1135 / 0.9372; Section~\ref{sec:tiny}).
-  \item \textbf{A CKKS engine for JEPA graphs.} OpenFHE 1.6.1 CKKS ($N=65{,}536$,
-  32{,}768 slots, depth 28, 128-bit classical security, no bootstrapping) with a
-  duplicated-state cyclic BSGS layout, two-sided patch embedding, block-sum causal
-  attention, polynomial RMSNorm and measured levels 14 (encoder), 3 (action encoder) and
-  28 (predictor). Across 12 held-out samples the encrypted client/server pipeline matches
-  the plaintext reference with cosine 1.000000 and relative L2 at most $9.2\times10^{-5}$
-  (single-candidate smoke maximum absolute error $1.36\times10^{-5}$); a clean
-  single-candidate CPU evaluation takes 196.3~s at \texttt{OMP\_NUM\_THREADS=8} (185.3~s at
-  16) on a 16-vCPU container, with a 60.83~MB upload and 1.05~MB download.
-  \item \textbf{Latent-state reuse and multi-action packing.} Formal Naive/Reuse/Packed
-  recipes, a slot-budget analysis ($B\le32$), a correctness-invariance lemma, and
-  deterministic counts: at $B=32$, packing reduces rotations from 16{,}064 (Naive) and
-  6{,}144 (Reuse) to 507 and returns one ciphertext instead of 32 (Section~\ref{sec:packing}).
-  \item \textbf{A real client/server split and a complete evaluation protocol.} Two OS
-  processes exchange serialized ciphertexts over TCP; the server loads only public
-  material and never $sk$. We evaluate per-sample FHE-versus-plaintext correctness on 12
-  held-out samples, clean single-candidate performance, and a
-  $B\in\{1,2,4,8,16,32\}\times\{\text{Naive, Reuse, Packed}\}$ ablation, with explicit
-  error decomposition and non-claims.
-  \item \textbf{Open-source, reproducible implementation and artifact.} The model, CKKS
-  engine, packing recipes, client/server drivers, raw logs, generated tables, final
-  checkpoint and paper source are released at \repourl{} (v0.1.0), with commands, seeds,
-  splits and a machine-readable artifact map (Appendix~\ref{app:repro}).
+Private inference under FHE is mature for classification and language tasks: CryptoNets~\cite{dowlin2016cryptonets} and Gazelle~\cite{juvekar2018gazelle} brought CNN classification under FHE. Transformer systems followed: THE-X~\cite{chen2022thex}, Iron~\cite{hao2022iron}, BOLT~\cite{pang2024bolt}, NEXUS~\cite{zhang2025nexus}, PowerFormer~\cite{park2025powerformer}, CipherFormer~\cite{wang2024cipherformer}, BLB~\cite{xu2025blb}, CipherFlow~\cite{zhang2026cipherflow}, and MOAI~\cite{zhang2026moai}; on the secure multi-party computation (MPC) side, PrivFormer~\cite{akimoto2023privformer} and MPCViT~\cite{zeng2023mpcvit} target transformer inference. None of these systems implements or evaluates a JEPA: none pairs a visual context encoder with an action encoder and an action-conditioned latent predictor, and none returns an encrypted latent for downstream use.
+
+Privacy-adjacent efforts are close but do not fill this gap: Lensemble studies federated JEPA training with deferred cryptographic proofs~\cite{bakhta2026lensemble}. BYOL privacy simulates homomorphic encryption for gradient aggregation~\cite{riad2025byolprivacy}, and Poly-GRACE is compatible with homomorphic encryption (HE) but does not report encrypted execution~\cite{pandey2025polygrace}. Encrypted-domain self-supervised learning (SSL) uses JPEG-compliant encryption rather than FHE~\cite{kabir2026emf}. Encrypted control and reinforcement-learning systems operate on low-dimensional dynamics or policies, not visual JEPAs~\cite{alexandru2018cloudmpc,kong2026hernnmpc,suh2025rerl,holaza2026encryptedmpc}.
+
+A systematic audit of arXiv, IACR ePrint, OpenAlex, OpenReview, GitHub, and web search found no direct prior work implementing single-step end-to-end FHE latent prediction for an action-conditioned JEPA; Section~\ref{sec:rel-gap} reports its counts and access limitations. We therefore say that, to the best of our knowledge, \CJEPA{} is the first single-step end-to-end FHE latent-prediction implementation for an action-conditioned JEPA, and Table~\ref{tab:related} summarizes the boundary.
+
+Making this fit requires co-design rather than a direct FHE translation of \LeWM{}. The teacher is a 12-layer vision transformer (ViT) with softmax attention, LayerNorm, GELU, and adaptive layer normalization (AdaLN) conditioning, 224$\times$224 inputs, and 18M parameters; these exceed the depth and cost budget of a leveled CKKS circuit. We therefore build three pieces together.
+
+First, an FHE-friendly JEPA: we co-design \Tiny{} (82{,}368 parameters) with causal quadratic attention ($a_{ij}=s_{ij}^2$, no softmax), square activations, additive action conditioning, bias-free action encoding, and a shared degree-2 polynomial root-mean-square normalization (RMSNorm). Second, a CKKS engine and slot layout evaluate the graph within a fixed level budget: a duplicated-state cyclic baby-step giant-step (BSGS) layout, block-sum attention with mask-free causal padding, a two-sided BSGS patch embedding, and the same polynomial RMSNorm in PyTorch and FHE. Third, JEPA-specific amortization: a client that wants predicted latents for several action chunks given one context runs the encoder once, and all chunks can share one packed predictor ciphertext (Naive, Reuse, and Packed recipes; $B\le32$). Figure~\ref{fig:system} gives an overview.
+
+We evaluate \CJEPA{} on PushT with the official \LeWM{} checkpoint as an offline teacher and reference; our key findings and contributions are:
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Private JEPA inference, end to end.} A two-party, semi-honest CKKS protocol: the client holds $sk$, resizes, standardizes, patchifies, slot-packs, and encrypts its inputs; the server evaluates the context encoder, action encoder, and predictor on ciphertexts and returns an encrypted latent; the client decrypts it. To our knowledge, this is the first single-step end-to-end FHE latent-prediction implementation for an action-conditioned JEPA; the claim is audit-qualified and is not a speed claim.
+  \item \textbf{An FHE-friendly JEPA with real but limited predictive signal.} \Tiny{} (82{,}368 parameters) lowers next-latent MSE by 19.0\% over context copy on validation (0.4433 vs.\ 0.5474) and by 21.5\% on an independent 80-episode test (0.3866 vs.\ 0.4922), but remains well above its teacher (0.1135). An independent next-action control finds no reliable benefit from the recorded action over a donor chunk (mean $\Delta=-0.00043$, 95\% CI $[-0.00662,0.00304]$). The frozen \LeWM{} predictor shows a clear benefit under the same protocol ($\Delta=+0.0711$), so the null result is not a failure of the test.
+  \item \textbf{A CKKS engine for JEPA graphs.} OpenFHE 1.6.1 CKKS ($N=65{,}536$, 32{,}768 slots, depth 28, 128-bit classical security, no bootstrapping) runs the graph with a duplicated-state cyclic BSGS layout, block-sum causal attention, polynomial RMSNorm, and measured levels 14/3/28. Across 12 validation samples, encrypted inference matches its plaintext reference with cosine 1.000000 and relative L2 at most $9.2\times10^{-5}$; a single-chunk CPU evaluation takes 196.3~s, with a 60.83~MB upload and a 1.05~MB download.
+  \item \textbf{Latent-state reuse and multi-action packing.} We formalize Naive, Reuse, and Packed recipes, a slot-budget analysis ($B\le32$), and a packed-is-single lemma; at $B=32$, packing uses 507 rotations versus 16{,}064 (Naive) and 6{,}144 (Reuse), and returns one ciphertext instead of 32. The directly measured versus-Reuse speedups are $1.35\times$ at $B=2$ and $1.94\times$ at $B=4$; $11.0\times$ at $B=32$ is against an extrapolated baseline. Experiment~3 uses one recorded action plus 31 perturbed chunks, not 32 realized futures.
+  \item \textbf{A reproducible artifact.} We release a two-process implementation exchanging serialized ciphertexts over TCP, a public-only server bundle, and the model, FHE engine, recipes, drivers, raw logs, checkpoint, and independent-test scripts at \repourl{}. The Experiment~5 supplement and this revision's source are provided as arXiv ancillary files (Appendix~\ref{app:repro}).
 \end{itemize}
 
-\paragraph{Scope and non-claims.}
-We do not claim an encrypted \LeWM{}~\cite{maes2026lewm}, V-JEPA~2~\cite{assran2025vjepa2},
-encrypted training, encrypted multi-step rollout or planning, or parity with full-scale
-JEPAs. The encrypted graph is the deployed path of \Tiny{} (context encoder, action
-encoder, predictor); the \LeWM{} target encoder is frozen, offline and used only for
-training targets and reference predictions. We do not claim malicious security,
-verifiability, protection against timing or physical side channels, transport security of
-the loopback demonstration, or post-quantum security; CKKS is configured for 128-bit
-\emph{classical} security. We do not claim a $B\times$ wall-clock speedup: packing
-amortizes the encoder and replaces $B$ predictor calls by one packed call, and the actual
-speedup is measured. All performance claims are limited to the CPU OpenFHE implementation,
-which uses no bootstrapping and therefore has a hard depth ceiling of 28 levels.
+% Figure 1 (v2): system overview.
+% Requires the paper preamble: xcolor, tikz + libraries arrows.meta, positioning,
+% fit, backgrounds, calc; and the macros \LeWM, \R. No new packages.
+\definecolor{cjInk}{HTML}{1F2328}
+\definecolor{cjMuted}{HTML}{5B6470}
+\definecolor{cjBlue}{HTML}{2C5A86}
+\definecolor{cjBlueFill}{HTML}{EDF3F9}
+\definecolor{cjOrange}{HTML}{A15C1E}
+\definecolor{cjOrangeFill}{HTML}{FCF4EA}
+\definecolor{cjGreen}{HTML}{3C6A46}
+\definecolor{cjGreenFill}{HTML}{EEF5EF}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  x=1cm, y=1cm,
+  cbox/.style={draw=cjBlue!75!black, fill=white, rounded corners=2.5pt,
+    line width=0.55pt, align=center, inner sep=4pt, text=cjInk},
+  sbox/.style={draw=cjOrange!80!black, fill=white, rounded corners=2.5pt,
+    line width=0.55pt, align=center, inner sep=3.5pt, text=cjInk},
+  tbox/.style={draw=cjGreen!70!black, fill=white, rounded corners=2.5pt,
+    line width=0.5pt, align=center, inner sep=4pt, text=cjInk},
+  cpanel/.style={draw=cjBlue!55!black, fill=cjBlueFill, rounded corners=5pt,
+    line width=0.7pt},
+  spanel/.style={draw=cjOrange!65!black, fill=cjOrangeFill, rounded corners=5pt,
+    line width=0.7pt},
+  tpanel/.style={draw=cjGreen!65!black, fill=cjGreenFill, rounded corners=5pt,
+    line width=0.7pt, dashed},
+  flow/.style={-{Latex[length=2.0mm,width=1.45mm]}, line width=0.75pt, draw=cjInk!80},
+  comm/.style={-{Latex[length=2.3mm,width=1.6mm]}, line width=1.0pt, draw=cjBlue!85!black},
+  commline/.style={line width=1.0pt, draw=cjBlue!85!black},
+  tarr/.style={-{Latex[length=1.9mm,width=1.35mm]}, line width=0.7pt, draw=cjGreen!75!black}
+]
 
-\paragraph{Organization.}
-Section~\ref{sec:related} positions \CJEPA{} against related work;
-Section~\ref{sec:background} reviews CKKS/OpenFHE, \LeWM{} and the JEPA objective;
-Section~\ref{sec:threat} states the threat model; Section~\ref{sec:tiny} describes
-\Tiny{}; Section~\ref{sec:fhe} the CKKS engine; Section~\ref{sec:packing} reuse and
-packing; Section~\ref{sec:experiments} the experiments (Exp.~4 is not run and not claimed);
-Section~\ref{sec:security} security; Section~\ref{sec:limitations} limitations;
-Section~\ref{sec:conclusion} concludes; Appendix~\ref{app:repro} is a reproducibility
-checklist, with additional tables in Appendix~\ref{app:tables}.
+% ------------------------------------------------------------------ client
+\node[anchor=west, text=cjBlue!70!black] (client_title) at (0.18,-0.36)
+  {\small\textbf{Client} (holds $sk$)};
+\node[anchor=west, text=cjBlue!65!black] (client_sub) at (0.18,-0.62)
+  {\footnotesize $sk$ stays client-side};
+
+\node[cbox, text width=3.35cm, anchor=north] (inputs) at (1.98,-0.84)
+  {\textbf{Private inputs}\\[1pt]
+   two RGB frames $x_0,x_1$\\
+   10-D action chunks $a_0,a_1$};
+\node[cbox, text width=3.35cm, anchor=north] (prep) at ($(inputs.south)+(0,-0.27)$)
+  {\textbf{Preprocess + encrypt}\\[1pt]
+   resize $224\!\to\!32$\\
+   standardize · patchify\\
+   slot-pack · CKKS encrypt};
+\node[cbox, text width=3.35cm, anchor=north] (dec) at ($(prep.south)+(0,-0.27)$)
+  {\textbf{Decrypt + extract}\\[1pt]
+   decrypt $\mathrm{Enc}(\hat z)$\\
+   $\hat z\in\R^{64}$ per chunk};
+
+% ------------------------------------------------------------------ server
+\node[anchor=west, text=cjOrange!85!black] (server_title) at (6.63,-0.36)
+  {\small\textbf{Server} (no $sk$)};
+\node[anchor=west, text=cjOrange!75!black] (server_sub) at (6.63,-0.62)
+  {\footnotesize public weights + evaluation keys · never decrypts};
+
+\node[sbox, text width=3.07cm, anchor=north] (enc) at (8.28,-0.84)
+  {\textbf{Context encoder}\\[1pt]
+   $2\times17$ tokens\\
+   1 causal quadratic block\\
+   $\to z_0,z_1\in\R^{64}$};
+\node[sbox, text width=3.07cm, anchor=north] (act) at (8.28,-2.85)
+  {\textbf{Action encoder}\\[1pt]
+   bias-free $10\!\to\!32\!\to\!64$\\
+   $\to a^{\mathrm{emb}}_t$};
+\node[sbox, text width=3.19cm, anchor=north] (pred) at (12.06,-1.28)
+  {\textbf{Packed predictor}\\[1pt]
+   additive action\\
+   conditioning\\
+   1 causal block\\
+   $B\le32$ action chunks\\
+   in one ciphertext\\
+   $\to\mathrm{Enc}(\hat z)$};
+\node[anchor=west, text=cjOrange!80!black] (server_note) at (6.66,-4.62)
+  {\footnotesize evaluates on ciphertexts only; sees $B$ and the recipe};
+
+% server dataflow: two parallel encoders feed the predictor
+\draw[flow] (enc.east) -- (enc.east -| pred.west);
+\draw[flow] (act.east) -- (act.east -| pred.west);
+
+% client preprocessing chain
+\draw[flow] (inputs.south) -- (prep.north);
+\draw[flow] (prep.south) -- (dec.north);
+
+% upload: one context ct + one packed action ct, split to the two encoders
+\coordinate (railx) at (6.22,0);
+\draw[commline] (prep.east) -- coordinate[pos=0.56] (upmid) (railx |- prep.east);
+\draw[commline] (railx |- enc.west) -- (railx |- act.west);
+\draw[comm] (railx |- enc.west) -- (enc.west);
+\draw[comm] (railx |- act.west) -- (act.west);
+\node[above=1.5pt of upmid, text=cjBlue!90!black]
+  {$\mathrm{Enc}(x), \mathrm{Enc}(a)$};
+\node[below=1.5pt of upmid, text=cjBlue!90!black]
+  {\textbf{60.83\,MB}};
+
+% return: encrypted prediction goes back to the client
+\coordinate (retY) at ($(dec.south)+(0,-0.98)$);
+\coordinate (retmid) at ($(pred.south |- retY)!0.52!(retY)$);
+\draw[comm] (pred.south) -- (pred.south |- retY) -- (retY) -- (dec.south);
+\node[fill=white, draw=cjBlue!35, rounded corners=2pt, inner sep=2.4pt,
+      text=cjBlue!90!black] at (retmid)
+  {$\mathrm{Enc}(\hat z)$ · \textbf{1.05\,MB}};
+
+% ------------------------------------------------------------------ panels
+\begin{scope}[on background layer]
+  \node[cpanel, fit=(client_title)(client_sub)(inputs)(prep)(dec), inner sep=0.17cm] (client_panel) {};
+  \node[spanel, fit=(server_title)(server_sub)(enc)(act)(pred)(server_note), inner sep=0.17cm] (server_panel) {};
+\end{scope}
+
+% ------------------------------------------------------------------ offline teacher
+\node[anchor=west, text=cjGreen!80!black] (teacher_title) at (0.18,-6.98)
+  {\small\textbf{Offline teacher} — training/reference only; not in the FHE graph};
+\node[tbox, text width=2.95cm, anchor=north] (t1) at (1.78,-7.24)
+  {\textbf{Frozen teacher}\\[1pt] \LeWM{} ViT-tiny (18.03M)};
+\node[tbox, text width=4.35cm, anchor=north] (t2) at (6.55,-7.24)
+  {\textbf{Offline target build}\\[1pt]
+   $32\!\to\!224$ upsample · $192\!\to\!64$ projection};
+\node[tbox, text width=3.70cm, anchor=north] (t3) at (11.68,-7.24)
+  {\textbf{Teacher outputs}\\[1pt]
+   unit-RMS targets (0--2)\\
+   + reference predictions};
+\draw[tarr] (t1.east) -- (t2.west);
+\draw[tarr] (t2.east) -- (t3.west);
+\node[anchor=north west, text width=13.25cm, align=left, text=cjGreen!75!black]
+  (teacher_note) at (0.22,-8.66)
+  {\footnotesize Trains \Tiny{}'s public weights; the teacher and targets never reach the server.};
+\begin{scope}[on background layer]
+  \node[tpanel, fit=(teacher_title)(t1)(t2)(t3)(teacher_note), inner sep=0.16cm] {};
+\end{scope}
+\end{tikzpicture}
+\caption{System overview. The client holds the secret key and only preprocesses and encrypts its context frames and action chunks; the server evaluates the context encoder, action encoder, and packed predictor on ciphertexts and returns an encrypted latent without decrypting. The frozen \LeWM{} teacher supplies targets and reference predictions offline and is never sent to the server. In Experiment~3 the 32 packed chunks are one recorded action and 31 perturbed chunks, not realized futures.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Scope.}
+This is a first-system claim, not a speed claim: here FHE means leveled CKKS without bootstrapping, and the 28-level chain is a hard depth bound, not unbounded-depth evaluation. The encrypted graph covers the deployed \Tiny{} path (context encoder, action encoder, predictor) and returns single-step next-latent predictions for up to 32 action chunks. We do not claim encrypted planning or multi-step rollout, encrypted training, \LeWM{}-scale FHE, malicious security or verifiability, or reliable next-action utilization, action ranking, or counterfactual prediction. Experiment~3's perturbed chunks are not realized futures; the target encoder is frozen and used offline only. Section~\ref{sec:limitations} details these limitations; the novelty claim rests on the audit summarized in Section~\ref{sec:rel-gap}.

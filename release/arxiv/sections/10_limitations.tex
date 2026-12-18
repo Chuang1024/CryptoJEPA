@@ -1,124 +1,20 @@
 \section{Limitations and Future Work}
 \label{sec:limitations}
 
-\paragraph{Model scale and the teacher--student gap.}
-\CJEPA{} v0.1 evaluates \Tiny{}: 82{,}368 student parameters, one encoder block, one
-predictor block, 32$\times$32 inputs and a two-frame history---218.95$\times$ fewer
-parameters than the 18{,}034{,}478-parameter \LeWM{} teacher. The predictive gap is large:
-in the same 64-dimensional target space, \Tiny{} reaches MSE 0.4433 and cosine 0.6969,
-whereas the teacher predictor reaches 0.1135 and 0.9372 (3.91$\times$ lower MSE) and even
-the teacher's previous-frame latent copy reaches 0.1904 (2.33$\times$ lower MSE). The state
-probe agrees: \Tiny{}'s 278.0 beats context copy (288.2) and true-state keeping (344.6) but
-trails teacher copy (268.9), teacher predictor (263.8) and the target oracle (260.2). \Tiny{}
-is a feasibility vehicle that learns a real latent-predictive signal and fits exactly into
-the 28-level graph; it is not a \LeWM{}-quality world model. We make no claim of FHE \LeWM{},
-FHE V-JEPA~2 or parity with any full-scale JEPA. No FHE evaluation of \LeWM{} was attempted;
-the structural argument rests on its 12 ViT layers at 257 tokens with
-softmax/LayerNorm/GELU, its 6-layer AdaLN predictor and its 18.03M parameters.
+\paragraph{Model quality and action use.}
+\Tiny{} is a feasibility vehicle, not a \LeWM{}-quality world model. It has 82{,}368 parameters---one encoder block, one predictor block, a two-frame history, and 32$\times$32 inputs, 218.95$\times$ fewer than the 18{,}034{,}478-parameter teacher; the resize discards visual detail. In the same 64-dimensional target space it reaches MSE 0.4433 and cosine 0.6969, against 0.1135 and 0.9372 for the teacher predictor (3.91$\times$ lower MSE) and 0.1904 for the teacher's previous-frame latent (2.33$\times$ lower). The state probe likewise trails the teacher references and the target-latent oracle, though it improves on context copy.
 
-\paragraph{Frozen-teacher distillation.}
-\Tiny{} is trained against fixed targets from the official \LeWM{} encoder applied offline
-to 32$\times$32 frames upsampled to 224: the 192-dimensional latent is projected through a
-fixed random $64\times192$ Gaussian matrix (seed 2026) and rescaled by $\alpha=0.9912$ to
-unit RMS. This is a distillation setup, not end-to-end JEPA training from pixels. The target
-encoder is not in the FHE graph, not sent to the server and not encrypted; only the context
-encoder, action encoder and predictor are. The random projection preserves some geometry but
-is not optimized for prediction, and the teacher itself operates on upsampled 32$\times$32
-frames. The frozen-teacher choice buys stability and removes SIGReg/EMA from the training
-graph, but it inherits teacher bias and limits the model to the teacher's representation.
-We also tried a SIGReg-regularized shared-encoder objective (closer to \LeWM{}) and an EMA
-target encoder with a prediction-only loss; both were unstable or worse in our small setting
-and were abandoned. A full end-to-end FHE-friendly JEPA trained with its own target
-mechanism, and encrypted training, remain future work.
+The independent control of Section~\ref{sec:action-control} does not establish reliable next-action utilization. The recorded action does not lower MSE versus a donor chunk from another episode (mean $\Delta=-0.00043$, 95\% CI $[-0.00662,0.00304]$), although 61/80 episodes and the median ($+0.00212$) favor the recorded action and one extreme window dominates the mean. The 19--21\% gain over context copy is therefore not reliably attributable to the exact next action and may reflect context or history features. The quadratic predictor is occasionally action-sensitive and heavy-tailed. We do not claim that \Tiny{} reliably uses the next action, ranks actions, or predicts counterfactual futures; closing that gap is future work.
 
-\paragraph{Training stability and the quadratic architecture.}
-The quadratic kernel and square activations are cheap in FHE but unbounded, and training
-reflects that. The final run was budgeted for 240 epochs; validation MSE was minimized at
-epoch 60 (0.4433, with epoch 61 tied at 0.4437), after which the run diverged abruptly
-(validation MSE $1.48\times10^{21}$ at epoch 62, first non-finite at epoch 66, NaN from
-epoch 77; 169 of 240 epochs non-finite). The alignment loss stayed bounded while validation
-latent standard deviation exploded, identifying a magnitude instability of the prediction
-path rather than directional collapse. The reported model is a best-checkpoint snapshot,
-not evidence of stable long-horizon training. Earlier variants were more fragile: learning
-rates $\ge1.5\times10^{-4}$ or alignment weights $\ge2$ diverged earlier, and EMA-target,
-shared-target and SIGReg variants were unstable or worse. The polynomial RMSNorm delays but
-does not eliminate the instability. Stable alternatives within the same depth budget
-(bounded or normalized polynomial attention, scale-controlled residuals, gradient/scale
-regularization, checkpoint averaging) are future work; any change must keep the same
-polynomial in PyTorch and FHE to preserve the no-approximation-gap property.
+\paragraph{Training, targets, and data.}
+\Tiny{} is trained against fixed targets from the official \LeWM{} encoder, applied offline; this is distillation, not end-to-end JEPA training from pixels. The target encoder and random projection are not in the FHE graph, and the projection is not optimized for prediction. The frozen-teacher choice inherits teacher bias and limits the student to the teacher's representation; SIGReg and EMA-target variants were unstable or worse in our small setting. The reported model is a best-checkpoint snapshot from epoch 60, after which the run diverged abruptly; 169 of 240 epochs are non-finite.
 
-\paragraph{Systems cost and scalability.}
-The engine is CPU-only, leveled OpenFHE, with no bootstrapping and no GPU/FPGA acceleration.
-The tuned clean single-candidate evaluation is 196.31~s (134.93~s encoder, 20.49~s action
-encoder, 40.89~s predictor), with 60.83~MB uploaded and 1.05~MB downloaded; default OpenFHE
-threading takes 320.30~s because it oversubscribes the container. This is far from
-interactive and not a speed claim; even plaintext \LeWM{} (4.86--9.75~ms/sample on an H20)
-is about five orders of magnitude lower. Evaluation keys are 6.0528~GB (98.1\% rotation
-keys); key generation (3.10~s), serialization (13.74~s; 16.5~s in the earlier standalone
-run), evaluation-key load (12.41~s) and server graph construction (32.06~s including key
-load; pure graph $\approx$20~s) are one-time costs not amortized by
-Packed. The graph consumes all 28 levels, so depth 28 is a hard ceiling: adding an encoder
-block, a second predictor step or a larger normalizer requires a new parameter/depth
-strategy (if still within 128-bit security), bootstrapping or a different architecture.
-Packing is limited to one context and $B\le32$ candidates; at $B=32$ it uses 96 of 128
-blocks and 18.75\% of slots carry unique active data. There is no cross-context or
-cross-client batching, no ciphertext compression, no hiding of $B$ in the header, and no
-amortization of key generation or load. Peak memory is reported only as an observed server
-RSS of about 29.1~GB during Experiment~1 and was not instrumented per request; repeated-run
-medians are not reported, so the per-operation timing breakdown and the single-candidate
-measurements remain the primary performance evidence.
+The corpus is regenerated PushT (600 episodes; 500/60/40 split), not the official HDF5 release. The original collection left WeakPolicy unseeded and did not store per-episode reset seeds (3072--3671 is the allocator range); the independent 80-episode test fixes reset seeds 10000--10079 and policy seed 424242. Only one training seed and one snapshot are reported, validation is used for checkpoint selection and reporting, and there is no second test split for model quality; the 80-episode test supplies episode-level bootstrap intervals, not training-seed variance. The state probe is a linear readout in a random 64-dimensional projection whose protocol differs from the native-\LeWM{} probe. There is no pixel-space metric, rollout or planning evaluation, closed-loop control, or baseline comparison beyond copy, teacher, and mean. No \LeWM{}--V-JEPA~2 comparison or FHE evaluation of a full-scale JEPA is attempted. Training, data, and probe details are in Appendix~\ref{app:training}; extended limitations are in Appendix~\ref{app:threats}.
 
-\paragraph{Evaluation, data and scope.}
-The data are regenerated PushT (600 episodes of 201 frames; 500/60/40 train/val/teacher
-split), not the official 13.1~GB HDF5 release, which expands beyond 40~GB on a 50~GB disk.
-The regenerated corpus follows the official environment and weak policy and is validated
-against the pretrained teacher, but is smaller and may differ in sampling variance. Only one
-training seed (3072) and one snapshot are reported; validation is used for checkpoint
-selection and reporting, there is no separate test split, and the FHE samples and ablation
-candidates come from that validation split; no confidence intervals or multi-seed variance
-are available. The 32$\times$32 client resize discards visual detail and the two-frame
-history is short. The state probe is a linear readout in a random 64-dimensional projection,
-and the \Tiny{} probe protocol differs from the native-\LeWM{} probe, so they are not
-directly comparable. There is no pixel-space metric, no rollout or planning evaluation, no
-closed-loop control, no comparison to other JEPA/world-model baselines beyond
-copy/teacher/mean, and no multi-step encrypted prediction. The encrypted graph is one-step
-next-latent prediction over $B$ candidate actions---multi-action scoring, not planning. Any
-claim about encrypted rollout, goal-conditioned cost or policy optimization is outside this
-paper's scope.
+\paragraph{System and security.}
+The engine is a feasibility system, not an interactive or optimized service. Evaluation is CPU-only on leveled OpenFHE with no bootstrapping and no GPU or FPGA acceleration; a tuned single-chunk evaluation takes 196.31~s, with 60.83~MB uploaded and 1.05~MB downloaded, and default threading takes 320.30~s. Evaluation keys are 6.0528~GB (98.1\% rotation keys), and key generation, serialization, key load, and graph construction are one-time costs that Packed does not amortize. The graph consumes all 28 levels, so depth 28 is a hard ceiling: adding an encoder block, a second predictor step, or a larger normalizer requires a new parameter/depth strategy (if still within 128-bit security), bootstrapping, or a different architecture.
 
-\paragraph{Security scope.}
-Security is against a single semi-honest server; the client is trusted with its own data and
-$sk$. There is no malicious-server security or verifiability, no circuit privacy, no model
-privacy (weights are public), no training privacy, no output privacy from the client, no
-multi-party/threshold deployment and no post-quantum security. The protocol leaks
-ciphertext sizes, the recipe and $B$ (in the current header), timing, query counts and
-access-pattern structure; the harness's sample/dataset identifiers should be removed in
-deployment. The loopback two-process demonstration has no TLS or authentication and does not
-model a network adversary. Implementation-level side channels and OpenFHE's
-constant-timeness are not audited. CKKS is approximate, the polynomial RMSNorm is not a
-global normalizer, and there is no formal range or noise bound for out-of-distribution
-inputs; correctness is measured for trained-weight inputs, not proved. The simulation
-argument is standard but not mechanized, and the novelty claim is subject to the audit's
-access limitations and concurrent-work risk.
+Packing covers one context and $B\le32$ chunks; at $B=32$ it uses 96 of 128 blocks, with unique token states in 12.5\% of all slots. There is no cross-context batching, ciphertext compression, hiding of $B$ in the header, or multi-step rollout; Experiment~4 is not run. Security is against a single semi-honest server: we do not provide malicious-server security or verifiability, circuit privacy, model or training privacy, multi-party deployment, post-quantum security, TLS, or a side-channel audit. The protocol leaks sizes, recipe and $B$, timing, and query patterns. The threat model, correctness argument, and leakage are in Section~\ref{sec:threat}; extended limitations are in Appendix~\ref{app:threats}.
 
 \paragraph{Future work.}
-\textbf{(i) LeWM-scale FHE.} Combine polynomial/rational approximations or hybrid HE/MPC/GC
-for softmax, LayerNorm, GELU/SiLU and AdaLN gating; distil into a larger FHE-friendly JEPA;
-use larger ring dimensions or bootstrapping for 12 encoder and 6 predictor layers; compress
-patches/tokens and use multi-ciphertext packing for 257-token attention; and accelerate CKKS
-on GPU/FPGA. \textbf{(ii) Depth and bootstrapping.} CKKS bootstrapping would remove the
-exact 28-level ceiling and enable deeper graphs and multi-step rollout, at the cost of
-bootstrap noise, runtime and re-validated parameters; key compression and rotation-key
-management are needed alongside. \textbf{(iii) Encrypted planning and rollout.} Two-step
-rollout needs a deeper circuit, client-mediated decrypt/re-encrypt between steps, or a
-larger latent-only predictor; goal scoring and receding-horizon planning over encrypted
-latents are natural next experiments but must be implemented and evaluated before any
-claim. \textbf{(iv) Security hardening.} Malicious-server security and verifiability,
-ciphertext integrity, constant-time implementation, leakage-aware padding of timing and $B$,
-hiding $B$ in the fixed $B_{\max}=32$ circuit, and a formal game-based proof for the
-two-party protocol. \textbf{(v) Models and evaluation.} A larger regenerated corpus or the
-official release on sufficient storage, a held-out test split, multi-seed variance,
-pixel-space/rollout/planning baselines, other JEPA-family models, and a systematic study of
-FHE-friendly 1/2/3-block variants at equal depth. Any of these must preserve the
-no-approximation-gap property and re-validate the 128-bit parameter set and the novelty
-audit before publication.
+Four directions follow. \emph{Scale and depth:} polynomial or hybrid approximations for softmax, LayerNorm, GELU/SiLU, and AdaLN gating; larger FHE-friendly JEPAs; bootstrapping or larger parameter sets; multi-ciphertext packing for 257-token attention; and GPU/FPGA CKKS acceleration. \emph{Action understanding:} larger students, multiple donor and perturbation protocols, matched-state counterfactual rollouts, and action-ranking and planning evaluations with explicit controls. \emph{Encrypted planning:} two-step rollout needs a deeper circuit, client-mediated decrypt/re-encrypt, or a latent-only predictor; goal-conditioned costs and receding-horizon planning over encrypted latents must be implemented and evaluated before any claim. \emph{Security and evidence:} malicious-server security and verifiability, ciphertext integrity, constant-time implementation, leakage-aware padding and hiding of $B$, a formal game-based proof, multi-seed and multi-corpus evaluation, and a novelty-audit update closer to publication.

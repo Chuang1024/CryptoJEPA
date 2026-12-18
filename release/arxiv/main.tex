@@ -1,6 +1,10 @@
 % =====================================================================
-% CryptoJEPA: First End-to-End FHE Inference for
+% CryptoJEPA: Single-Step End-to-End FHE Latent Prediction for
 % Action-Conditioned JEPA World Models
+%
+% Style revision: narrative structure and readability modeled on
+% LeWorldModel (Maes et al., arXiv:2603.19312); see ../style/STYLE_ITERATIONS.md.
+% TODO(author): fill affiliation and contact information before submission.
 %
 % Build:  pdflatex main; bibtex main; pdflatex main; pdflatex main
 %         (or: make)
@@ -9,9 +13,10 @@
 %   * Every number is traceable to a raw log under CryptoJEPA/results/raw/ or
 %     to artifacts in CryptoJEPA/runs/tiny/ and CryptoJEPA/research/ (see the
 %     provenance map in Appendix A).
-%   * Experiment 1 (12 samples), Experiment 2 (system performance) and
-%     Experiment 3 (Naive/Reuse/Packed B-sweep) are filled from the final raw
-%     logs; Experiment 4 (multi-step rollout) was not run and is not claimed.
+%   * Experiment 1 (12 samples), Experiment 2 (system performance), Experiment 3
+%     (Naive/Reuse/Packed B-sweep), and Experiment 5 (independent next-action
+%     control) are filled from the final raw logs; Experiment 4 (multi-step
+%     rollout) was not run and is not claimed.
 %   * References are copied from CryptoJEPA/research/references.bib; cite
 %     only keys present in references.bib (49 verified references).
 % =====================================================================
@@ -48,7 +53,7 @@
   linkcolor=blue!55!black,
   citecolor=blue!55!black,
   urlcolor=blue!55!black,
-  pdftitle={CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models},
+  pdftitle={CryptoJEPA: Single-Step End-to-End FHE Latent Prediction for Action-Conditioned JEPA World Models},
   pdfauthor={Tingchuang Zhang}
 }
 \captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=false}
@@ -63,7 +68,7 @@
 % The title page keeps a centred footer page number (plain style).
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\itshape CryptoJEPA: First End-to-End FHE Inference for Action-Conditioned JEPA World Models}
+\fancyhead[L]{\footnotesize\itshape CryptoJEPA: Single-Step End-to-End FHE Latent Prediction for Action-Conditioned JEPA}
 \fancyhead[R]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancypagestyle{plain}{%
@@ -95,9 +100,9 @@
 \newtheorem{proposition}{Proposition}
 \newtheorem{remark}{Remark}
 
-\title{\CJEPA: First End-to-End FHE Inference for\\ Action-Conditioned JEPA World Models}
+\title{\CJEPA: Single-Step End-to-End FHE Latent Prediction for\\ Action-Conditioned JEPA World Models}
 
-\author{Tingchuang Zhang\thanks{Artifact repository (v0.1.0 release): \repourl. Affiliation and contact information are to be completed.}}
+\author{Tingchuang Zhang\thanks{Affiliation and contact information are to be completed.}}
 
 \date{December 2026}
 
@@ -109,7 +114,7 @@
 % Abstract
 % ---------------------------------------------------------------------
 \begin{abstract}
-Joint-Embedding Predictive Architectures (JEPAs) are a leading family of visual world models: a context encoder maps observations to latents, an action encoder conditions on control inputs, and a latent predictor forecasts future representations rather than pixels. When inference is outsourced, the client's observations and actions, as well as the intermediate latents, are sensitive; yet existing private-inference systems target classification or token generation rather than action-conditioned latent prediction. We present \CJEPA, to the best of our knowledge the first end-to-end fully homomorphic inference system for a JEPA---first, not necessarily fastest. \CJEPA{} is a two-party, semi-honest CKKS system: the client holds the secret key and only resizes, standardizes, patchifies and encrypts its inputs, while the server evaluates the visual context encoder, action encoder and action-conditioned latent predictor on ciphertexts and returns an encrypted predicted latent, never decrypting. To fit the depth budget we co-design \Tiny{} (82{,}368 parameters), an FHE-friendly JEPA with causal quadratic attention, square activations, additive action conditioning and a degree-2 polynomial RMSNorm, and a leveled OpenFHE CKKS engine (ring dimension 65{,}536, 32{,}768 slots, depth 28, 128-bit classical security, no bootstrapping) with a duplicated-state cyclic BSGS layout, block-sum attention and a packed multi-action predictor. On PushT, \Tiny{} lowers next-latent MSE by 19.0\% relative to a context-copy baseline (0.4433 vs.\ 0.5474); across 12 held-out samples the encrypted client/server pipeline matches its plaintext reference with cosine 1.000000 and relative L2 at most $9.2\times10^{-5}$ (single-candidate smoke maximum absolute error $1.36\times10^{-5}$), and packing 32 candidate actions in one ciphertext requires 507 rotations versus 16{,}064 for a naive per-candidate recipe. A clean single-candidate CPU evaluation takes 196.3~s at \texttt{OMP\_NUM\_THREADS=8} and 185.3~s at 16 (320.3~s with default threading) on a 16-vCPU container, with a 60.83~MB upload and a 1.05~MB download. The JEPA target encoder is used offline for training and evaluation only and is not part of the encrypted inference graph. We implement the protocol as two OS processes exchanging serialized ciphertexts over TCP and report correctness, performance and packing experiments, together with an explicit threat model and a scoped security analysis.
+Joint-Embedding Predictive Architectures (JEPAs) are latent world models: a context encoder maps observations to latents, an action encoder conditions on control inputs, and a predictor forecasts future latents. Deploying a JEPA as a service exposes private observations, actions, and intermediate latents, yet existing private-inference systems target classification, retrieval, or language tasks rather than action-conditioned latent prediction. We introduce \CJEPA, to the best of our knowledge the first single-step end-to-end FHE latent-prediction implementation for an action-conditioned JEPA. A client holding the secret key encrypts preprocessed inputs; a semi-honest server evaluates the full graph on ciphertexts and returns an encrypted latent, never decrypting. To fit a 28-level CKKS budget, we co-design \Tiny{} (82{,}368 parameters) with causal quadratic attention, square activations, additive action conditioning, and polynomial RMSNorm, and a leveled OpenFHE engine with a duplicated-state cyclic baby-step giant-step (BSGS) layout and packed multi-action prediction. On PushT, \Tiny{} lowers next-latent MSE by 19.0\% over context copy on validation (0.4433 vs.\ 0.5474) and by 21.5\% on an independent 80-episode test (0.3866 vs.\ 0.4922); an independent next-action control finds no reliable benefit from the recorded action over a donor chunk (mean $\Delta=-0.00043$, 95\% CI $[-0.00662,0.00304]$). Encrypted inference matches its plaintext reference (cosine 1.000000; relative L2 $\le 9.2\times10^{-5}$), packs 32 action chunks in one ciphertext (one recorded and 31 perturbed in Experiment~3) with 507 rotations versus 16{,}064, and takes 196.3~s and 60.83~MB upload per single-chunk CPU query. Our results establish private action-conditioned latent prediction as feasible while exposing the accuracy, action-utilization, and latency gaps that remain.
 \end{abstract}
 
 \input{sections/01_introduction}
@@ -120,7 +125,6 @@ Joint-Embedding Predictive Architectures (JEPAs) are a leading family of visual 
 \input{sections/06_fhe_engine}
 \input{sections/07_packing}
 \input{sections/08_experiments}
-\input{sections/09_security_analysis}
 \input{sections/10_limitations}
 \input{sections/11_conclusion}
 
@@ -130,5 +134,7 @@ Joint-Embedding Predictive Architectures (JEPAs) are a leading family of visual 
 \appendix
 \input{sections/12_reproducibility}
 \input{sections/13_appendix_tables}
+\input{sections/14_appendix_details}
+\input{sections/15_appendix_protocols}
 
 \end{document}

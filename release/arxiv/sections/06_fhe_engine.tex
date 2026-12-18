@@ -1,39 +1,41 @@
-\section{The CKKS Engine}
+\section{The Encrypted Inference Engine}
 \label{sec:fhe}
+The deployed \Tiny{} graph fits in 28 CKKS levels because three choices are co-designed. First, a slot layout turns causal addressing into zero padding (Section~\ref{sec:fhe-layout}). Second, a small set of homomorphic operators matches PyTorch arithmetic exactly (Section~\ref{sec:fhe-ops}). Third, an exact level plan consumes the chain without bootstrapping (Section~\ref{sec:fhe-levels}). Section~\ref{sec:fhe-accuracy} separates model error from CKKS noise, and Section~\ref{sec:exp2} reports the end-to-end system cost.
 
 \subsection{CKKS instantiation and key material}
 \label{sec:fhe-params}
-We implement the encrypted graph in OpenFHE~1.6.1~\cite{albadawi2022openfhe} with
-CKKS~\cite{cheon2017ckks} in \texttt{FIXEDMANUAL} scaling mode. Table~\ref{tab:ckks}
-summarizes the parameters and measured material. The ring dimension is $N=65{,}536$
-(32{,}768 slots), the first modulus is 60 bits, the scaling modulus is 40 bits, and the
-multiplicative depth is 28 at \texttt{HEStd\_128\_classic} (128-bit classical security); no
-bootstrapping is used. There are 51 rotation indices: 18 positive
-($1,\dots,7$, $8,16,\dots,56$, $64$, $128$, $4096$, $12288$) and 33 negative
-($-1,\dots,-7$, $-8,-16,\dots,-56$, $-64$, $-256,-512,\dots,-4096$, $-6144$, $-12288$).
-They are shared across layers: the positive baby/giant set serves all cyclic BSGS layers
-and block sums, the negative set serves two-sided passes, and the remaining indices are
-causal, gather, chunk and replicate shifts. Packing adds no new key.
+We instantiate the encrypted graph in OpenFHE~1.6.1~\cite{albadawi2022openfhe} with
+CKKS~\cite{cheon2017ckks} in \texttt{FIXEDMANUAL} scaling mode, so every rescale is explicit
+and the level plan is known before evaluation. Table~\ref{tab:ckks} summarizes the
+parameters and measured material. The ring dimension is $N=65{,}536$ (32{,}768 slots), the
+first modulus is 60 bits, the scaling modulus is 40 bits, and the multiplicative depth is 28
+at \texttt{HEStd\_128\_classic} (128-bit classical security). No bootstrapping is used.
+There are 51 rotation indices: 18 positive ($1,\dots,7$, $8,16,\dots,56$, $64$, $128$,
+$4096$, $12288$) and 33 negative ($-1,\dots,-7$, $-8,-16,\dots,-56$, $-64$,
+$-256,-512,\dots,-4096$, $-6144$, $-12288$). They are shared across layers: the positive
+baby/giant set serves all cyclic BSGS layers and block sums, the negative set serves
+two-sided passes, and the remaining indices are causal, gather, chunk, and replicate shifts.
+Packing adds no new key.
 
 \texttt{FIXEDMANUAL} makes the level plan deterministic: operators batch independent
 products and call \texttt{Rescale} explicitly, rotations are applied only to normalized
 ciphertexts, and every tensor's level is known a priori. The modulus chain has 29 RNS limbs
-(first modulus plus 28 scaling primes), which explains the ciphertext sizes: a fresh
-ciphertext carries $\approx29\times2\times65{,}536\times8$ bytes $\approx30.4$~MB, while
-the output ciphertext after 28 levels carries two polynomials at one limb
-($\approx1.05$~MB). Evaluation keys are dominated by rotation keys: 5.936~GB for 51
-indices ($\approx$116.4~MB each, 98.1\% of the 6.0528~GB total), plus 116.4~MB for the
-multiplication key. Public key (30.41~MB), secret key (15.21~MB) and context (2~KB) are
+(first modulus plus 28 scaling primes), which explains the ciphertext sizes. A fresh
+ciphertext carries $\approx29\times2\times65{,}536\times8$ bytes $\approx30.4$~MB; the
+output ciphertext after 28 levels carries two polynomials at one limb ($\approx1.05$~MB).
+
+Evaluation keys are dominated by rotation keys: 5.936~GB for 51 indices
+($\approx$116.4~MB each, 98.1\% of the 6.0528~GB total), plus 116.4~MB for the
+multiplication key. Public key (30.41~MB), secret key (15.21~MB), and context (2~KB) are
 small by comparison. All evaluation material is public and derived from $sk$; $sk$ stays
 client-side (Section~\ref{sec:threat}).
 
 \begin{table}[htbp]
 \centering
-\caption{CKKS parameters and measured material (OpenFHE 1.6.1; tuned clean single-candidate
-run, \texttt{OMP\_NUM\_THREADS=8}, \texttt{results/raw/fhe\_smoke\_clean\_omp8.json}).
-Key generation and key serialization are one-time client costs measured in setup runs
-(keys were reused for the tuned evaluation). ``Output ct'' is the level-28 prediction
-ciphertext.}
+\caption{CKKS parameters and measured material (OpenFHE 1.6.1; tuned single-chunk run with
+\texttt{OMP\_NUM\_THREADS=8}; \texttt{results/raw/fhe\_smoke\_clean\_omp8.json}). Key
+generation and serialization are one-time client costs measured in setup runs (keys were
+reused for the reported run); ``Output ct'' is the level-28 prediction ciphertext.}
 \label{tab:ckks}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -81,191 +83,273 @@ Server setup (load + graph) & 32.06 s \\
 
 \subsection{Slot layout and mask-free causal addressing}
 \label{sec:fhe-layout}
-One ciphertext holds $M=32{,}768$ slots as 128 blocks of $L=256$ slots
-(Figure~\ref{fig:layout}). A 64-dimensional token state $x$ is stored \emph{duplicated} as
-$[x,x]$ in slots $[0,128)$ of its 256-slot block; slots $[128,256)$ are zero. A patch is
-stored as 192 values in slots $[0,192)$ before patch embedding. Duplication makes the
-cyclic linear operator exact (Section~\ref{sec:fhe-cyclic}) and lets the same layout serve
-192-value patch inputs, 64-wide token states and 64-wide block sums.
+The slot layout is the core design decision: one ciphertext holds $M=32{,}768$ slots as 128
+blocks of $L=256$ slots (Figure~\ref{fig:layout}). A 64-dimensional token state $x$ is
+stored \emph{duplicated} as $[x,x]$ in slots $[0,128)$ of its 256-slot block; slots
+$[128,256)$ are zero. A patch is stored as 192 values in slots $[0,192)$ before patch
+embedding. Duplication makes the cyclic linear operator exact (Appendix~\ref{app:fhe-details})
+and lets the same layout serve 192-value patch inputs, 64-wide token states, and 64-wide
+block sums.
 
 \paragraph{Encoder.}
 Frame $f\in\{0,1\}$ has 17 tokens: patch $p$ at block $33f+p$ for $p=0,\dots,15$ and CLS
-at block $33f+16$; 16 zero blocks follow each frame, giving a frame stride of 33. Causal
-shifts are $0,-L,\dots,-16L$. This isolates the frames without attention masks: a frame-0
-token at block $p$ that shifts past block 0 wraps to unused zero blocks (112--127), while
-a frame-1 token at block $33+p$ reads only frame-1 tokens or the 16 zero pad blocks
-(17--32). CLS is last and attends to all patches and itself. The CLS states at blocks 16
-and 49 are gathered to blocks 0 and 1 by rotations $+16L$ and $+48L$ with plaintext 0/1
-masks, then projected and normalized.
+at block $33f+16$. Sixteen zero blocks follow each frame, giving a frame stride of 33, and
+causal shifts are $0,-L,\dots,-16L$. Frames are therefore isolated without attention
+masks: a frame-0 token at block $p$ that shifts past block 0 wraps to unused zero blocks
+(112--127), while a frame-1 token at block $33+p$ reads only frame-1 tokens or the 16 zero
+pad blocks (17--32). CLS is last and attends to all patches and itself. The CLS states at
+blocks 16 and 49 are gathered to blocks 0 and 1 by rotations $+16L$ and $+48L$ with
+plaintext 0/1 masks, then projected and normalized.
 
 \paragraph{Predictor and packing.}
-Candidate $b\in\{0,\dots,31\}$ has predictor tokens at blocks $3b$ and $3b+1$ and a zero
-pad at $3b+2$; its action chunks live in slots $[0,10)$ of blocks $3b,3b+1$. Causal shifts
-are $0$ and $-L$. The duplicated context latents $(z_0,z_1)$ are replicated from blocks
-0,1 to blocks $(3b,3b+1)$ for all $b$ by a five-step tree $x\leftarrow x+R_{-3L}x$, then
-$R_{-6L}$, $R_{-12L}$, $R_{-24L}$, $R_{-48L}$ (5 rotations, 0 levels). Predictions are
-read from slots $[0,64)$ of blocks $3b+1$ (packed) or block 1 (single). Candidate $b$ never
-reads another candidate: token 0 at block $3b$ reads block $3b$ and (for the $-L$ shift)
-block $3b-1=3(b-1)+2$ (the zero pad of the previous candidate; block 127 is zero for
-$b=0$), while token 1 at block $3b+1$ reads blocks $3b+1$ and $3b$. Zero padding is
-preserved through every layer because attention and square activations satisfy $f(0)=0$
-and bias patterns are zero on padding blocks. Hence no attention masks are needed; the
-only masks are the public CLS-gather masks and the RMSNorm junk mask
-(Section~\ref{sec:fhe-rmsnorm}). At $B=32$, blocks 0--95 are used (75\% block occupancy),
-and 18.75\% of all slots carry unique active data; the rest is duplicated state, zero
-padding or unused blocks. The packed graph is built for $B_{\max}=32$ and evaluates all 96
-active blocks regardless of $B\le32$; the client extracts the first $B$ predictions.
+Chunk $b\in\{0,\dots,31\}$ has predictor tokens at blocks $3b$ and $3b+1$ and a zero pad at
+$3b+2$; its action chunks live in slots $[0,10)$ of blocks $3b$ and $3b+1$. Causal shifts
+are $0$ and $-L$. The duplicated context latents $(z_0,z_1)$ are replicated from blocks 0
+and 1 to blocks $(3b,3b+1)$ for all $b$ by a five-step tree: $x\leftarrow x+R_{-3L}x$, then
+$R_{-6L}$, $R_{-12L}$, $R_{-24L}$, and $R_{-48L}$ (5 rotations, 0 levels). Predictions are
+read from slots $[0,64)$ of blocks $3b+1$ (packed) or block 1 (single).
 
+Chunks are isolated without attention masks. Chunk $b$ never reads another chunk. Token 0 at
+block $3b$ reads block $3b$ and, for the $-L$ shift, block $3b-1=3(b-1)+2$, the zero pad of
+the previous chunk (block 127 is zero for $b=0$); token 1 at block $3b+1$ reads blocks
+$3b+1$ and $3b$. Zero padding is preserved through every layer because attention and square
+activations satisfy $f(0)=0$ and bias patterns are zero on padding blocks. The only masks
+are the public CLS-gather masks and the RMSNorm junk mask (Appendix~\ref{app:fhe-details}).
+
+\paragraph{Occupancy.}
+At $B=32$, 96 of 128 blocks are addressed (75\%): 64 carry two token states each and 32 are
+zero pads. The 64 token-bearing blocks hold unique token states in $64\times64=4{,}096$
+slots, i.e.\ 12.5\% of all slots; the rest is duplicated state, zero padding, or unused
+blocks. The packed graph is built for $B_{\max}=32$ and evaluates all 96 addressed blocks
+regardless of $B\le32$; the client extracts the first $B$ predictions.
+
+% Figure 2 (v2): slot layout inside one ciphertext.
+% Requires the paper preamble: xcolor, tikz + libraries arrows.meta, positioning,
+% fit, backgrounds, calc; and the macro \R (not used here). No new packages.
+\definecolor{cjInk}{HTML}{1F2328}
+\definecolor{cjMuted}{HTML}{5B6470}
+\definecolor{cjBlue}{HTML}{2C5A86}
+\definecolor{cjOrange}{HTML}{A15C1E}
+\definecolor{cjEnc}{HTML}{A9C4E0}
+\definecolor{cjPredA}{HTML}{EDB77A}
+\definecolor{cjPredB}{HTML}{F7D8B2}
+\definecolor{cjPad}{HTML}{D9D9D9}
+\definecolor{cjUnused}{HTML}{F7F7F7}
+\definecolor{cjBorder}{HTML}{3A3F45}
+\definecolor{cjRule}{HTML}{8A929B}
+% Figure 2 (v2): slot layout inside one ciphertext.
+% Requires the paper preamble: xcolor, tikz + libraries arrows.meta, positioning,
+% fit, backgrounds, calc; and the macro \R (not used here). No new packages.
+\definecolor{cjInk}{HTML}{1F2328}
+\definecolor{cjMuted}{HTML}{5B6470}
+\definecolor{cjBlue}{HTML}{2C5A86}
+\definecolor{cjOrange}{HTML}{A15C1E}
+\definecolor{cjEnc}{HTML}{A9C4E0}
+\definecolor{cjPredA}{HTML}{EDB77A}
+\definecolor{cjPredB}{HTML}{F7D8B2}
+\definecolor{cjPad}{HTML}{D9D9D9}
+\definecolor{cjUnused}{HTML}{F7F7F7}
+\definecolor{cjBorder}{HTML}{3A3F45}
+\definecolor{cjRule}{HTML}{8A929B}
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[x=0.1cm,y=1cm,font=\scriptsize,>=Latex]
-\fill[blue!16] (0,3.05) rectangle (17,3.6);
-\fill[gray!12] (17,3.05) rectangle (33,3.6);
-\fill[blue!28] (33,3.05) rectangle (50,3.6);
-\fill[gray!12] (50,3.05) rectangle (66,3.6);
-\fill[white] (66,3.05) rectangle (128,3.6);
-\draw (0,3.05) rectangle (128,3.6);
-\foreach \x in {17,33,50,66} \draw (\x,3.05) -- (\x,3.6);
-\node[above] at (64,3.62) {\textbf{Encoder layout:} 2 frames, stride 33 = 17 tokens + 16 zero pad};
-\node at (8.5,3.32) {frame 0};
-\node at (41.5,3.32) {frame 1};
-\node at (25,3.32) {pad};
-\node at (58,3.32) {pad};
-\node at (97,3.32) {unused 66--127 (zero)};
-\node[below] at (8.5,3.0) {blocks 0--16};
-\node[below] at (41.5,3.0) {blocks 33--49};
-\fill[orange!18] (0,1.95) rectangle (96,2.5);
-\fill[white] (96,1.95) rectangle (128,2.5);
-\draw (0,1.95) rectangle (128,2.5);
-\foreach \b in {1,...,31} \draw[orange!55!black,very thin] (3*\b,1.95) -- (3*\b,2.5);
-\draw[orange!60!black,thick] (0,1.95) rectangle (3,2.5);
-\draw (96,1.95) -- (96,2.5);
-\node[above] at (64,2.52) {\textbf{Packed predictor layout:} 32 candidates $\times$ 3 blocks = 96 blocks (75\%)};
-\node at (48,2.22) {candidate $b$ at blocks $3b,3b+1,3b+2$};
-\node at (112,2.22) {unused 96--127};
-\node[below] at (1.5,1.9) {candidate 0};
-\begin{scope}[shift={(0,0.72)},x=1cm]
-\fill[orange!32] (0,0) rectangle (1.7,0.55); \draw (0,0) rectangle (1.7,0.55);
-\node at (0.85,0.275) {$z_0$ / token 0};
-\fill[orange!20] (1.7,0) rectangle (3.4,0.55); \draw (1.7,0) rectangle (3.4,0.55);
-\node at (2.55,0.275) {$z_1$ / token 1};
-\fill[gray!15] (3.4,0) rectangle (4.6,0.55); \draw (3.4,0) rectangle (4.6,0.55);
-\node at (4.0,0.275) {pad};
-\node[anchor=west] at (4.8,0.275) {block $3b$: $z_0$, action $a_0$, prediction of target 1};
-\node[anchor=west] at (4.8,0.02) {block $3b+1$: $z_1$, action $a_1$, \textbf{output prediction} of target 2; block $3b+2$: zero pad};
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  x=0.105cm, y=1cm,
+  cellgrid/.style={draw=cjRule!55, line width=0.12pt},
+  segline/.style={draw=cjBorder, line width=0.55pt},
+  groupline/.style={draw=cjOrange!85!black, line width=0.35pt},
+  rowborder/.style={draw=cjBorder, line width=0.7pt},
+  bracket/.style={draw=cjMuted, line width=0.45pt},
+  rule/.style={draw=cjRule, line width=0.4pt},
+  note/.style={font=\sffamily\footnotesize, text=cjMuted},
+  cardborder/.style={draw=cjBorder!80, line width=0.55pt, rounded corners=2.5pt}
+]
+
+% ================================================================== A: encoder
+\node[anchor=west] at (0,-0.16)
+  {\small\textbf{\textcolor{cjBlue}{A}}\quad\textbf{Encoder layout}\quad
+   {\footnotesize 2 frames at stride 33 = 17 tokens + 16 zero-pad blocks}};
+\node[note, anchor=east] at (128,-0.16) {128 blocks $\times$ 256 slots};
+
+\node[note] at (8.5,-0.56)  {0--16};
+\node[note] at (25,-0.56)   {17--32};
+\node[note] at (41.5,-0.56) {33--49};
+\node[note] at (58,-0.56)   {50--65};
+\node[note] at (97,-0.56)   {66--127};
+
+\def\ytA{-0.78}
+\def\ybA{-1.34}
+\fill[cjEnc]    (0,\ytA) rectangle (17,\ybA);
+\fill[cjPad]    (17,\ytA) rectangle (33,\ybA);
+\fill[cjEnc]    (33,\ytA) rectangle (50,\ybA);
+\fill[cjPad]    (50,\ytA) rectangle (66,\ybA);
+\fill[cjUnused] (66,\ytA) rectangle (128,\ybA);
+\foreach \b in {0,...,128} \draw[cellgrid] (\b,\ytA) -- (\b,\ybA);
+\foreach \b in {17,33,50,66} \draw[segline] (\b,\ytA) -- (\b,\ybA);
+\draw[rowborder] (0,\ytA) rectangle (128,\ybA);
+
+\node[text=cjBlue!85!black] at (8.5,-1.06)  {\textbf{frame 0}};
+\node[note] at (25,-1.06)   {zero pad};
+\node[text=cjBlue!85!black] at (41.5,-1.06) {\textbf{frame 1}};
+\node[note] at (58,-1.06)   {zero pad};
+\node[note] at (97,-1.06)   {unused (zero) · 62 blocks};
+
+% frame-stride brackets
+\draw[bracket] (0.08,-1.40) -- (0.08,-1.48) -- (32.92,-1.48) -- (32.92,-1.40);
+\draw[bracket] (33.08,-1.40) -- (33.08,-1.48) -- (65.92,-1.48) -- (65.92,-1.40);
+\node[note] at (16.5,-1.66) {stride 33};
+\node[note] at (49.5,-1.66) {stride 33};
+
+% ================================================================== B: packed predictor
+\node[anchor=west] at (0,-2.14)
+  {\small\textbf{\textcolor{cjOrange}{B}}\quad\textbf{Packed predictor layout}\quad
+   {\footnotesize 32 action chunks $\times$ 3 blocks = 96 blocks (75\%)}};
+
+% block-index ruler above the row
+\def\ytB{-2.86}
+\def\ybB{-3.44}
+\foreach \b in {0,16,32,48,64,80,96,112,128} {
+  \draw[rule] (\b,\ytB) -- (\b,\ytB+0.10);
+}
+\foreach \b in {0,16,32,48,64,80,96,112} {
+  \node[note] at (\b,\ytB+0.20) {\b};
+}
+\node[note, anchor=east] at (128,\ytB+0.20) {127};
+
+\foreach \b in {0,...,31} {
+  \fill[cjPredA] ({3*\b},\ytB) rectangle ({3*\b+1},\ybB);
+  \fill[cjPredB] ({3*\b+1},\ytB) rectangle ({3*\b+2},\ybB);
+  \fill[cjPad]   ({3*\b+2},\ytB) rectangle ({3*\b+3},\ybB);
+}
+\fill[cjUnused] (96,\ytB) rectangle (128,\ybB);
+\foreach \b in {0,...,128} \draw[cellgrid] (\b,\ytB) -- (\b,\ybB);
+\foreach \b in {1,...,31} \draw[groupline] ({3*\b},\ytB) -- ({3*\b},\ybB);
+\draw[segline] (96,\ytB) -- (96,\ybB);
+\draw[rowborder] (0,\ytB) rectangle (128,\ybB);
+
+\node[note, align=center] at (112,-3.15)
+  {unused 96--127\\[-2pt] {\scriptsize 32 blocks, zero}};
+
+% chunk brackets and labels
+\draw[bracket] (0.08,-3.48) -- (0.08,-3.56) -- (2.92,-3.56) -- (2.92,-3.48);
+\draw[bracket] (3.08,-3.48) -- (3.08,-3.56) -- (95.92,-3.56) -- (95.92,-3.48);
+\node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (0,-3.74)
+  {chunk 0: recorded action};
+\node[font=\sffamily\footnotesize, text=cjInk, anchor=east] at (96,-3.74)
+  {chunks 1--31: perturbed (Exp.~3)};
+
+% ================================================================== C: one action chunk
+\node[anchor=west] at (0,-4.18)
+  {\small\textbf{\textcolor{cjOrange}{C}}\quad\textbf{One action chunk}\quad
+   {\footnotesize blocks $3b$, $3b+1$, $3b+2$ (magnified)}};
+
+\begin{scope}[x=1cm, y=1cm]
+  % --- card 1: token 0
+  \fill[white, rounded corners=2.5pt] (0,-4.48) rectangle (4.28,-6.03);
+  \begin{scope}
+    \clip[rounded corners=2.5pt] (0,-4.48) rectangle (4.28,-6.03);
+    \fill[cjPredA] (0,-4.48) rectangle (4.28,-4.84);
+  \end{scope}
+  \draw[cardborder] (0,-4.48) rectangle (4.28,-6.03);
+  \node[font=\sffamily\footnotesize, text=cjInk] at (2.14,-4.66)
+    {\textbf{block $3b$ · token 0}};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (2.14,-5.15)
+    {context $z_0$ · action $a_0$};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (2.14,-5.47)
+    {$\to$ prediction of target 1};
+  \node[font=\sffamily\scriptsize, text=cjMuted] at (2.14,-5.80)
+    {auxiliary (training only)};
+
+  % --- card 2: token 1
+  \fill[white, rounded corners=2.5pt] (4.58,-4.48) rectangle (8.86,-6.03);
+  \begin{scope}
+    \clip[rounded corners=2.5pt] (4.58,-4.48) rectangle (8.86,-6.03);
+    \fill[cjPredB] (4.58,-4.48) rectangle (8.86,-4.84);
+  \end{scope}
+  \draw[cardborder] (4.58,-4.48) rectangle (8.86,-6.03);
+  \node[font=\sffamily\footnotesize, text=cjInk] at (6.72,-4.66)
+    {\textbf{block $3b+1$ · token 1}};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (6.72,-5.15)
+    {context $z_1$ · action $a_1$};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (6.72,-5.47)
+    {$\to$ \textbf{next-latent prediction} $\hat z_1$};
+  \node[font=\sffamily\scriptsize, text=cjMuted] at (6.72,-5.80)
+    {read from slots $[0,64)$};
+
+  % --- card 3: zero pad
+  \fill[white, rounded corners=2.5pt] (9.16,-4.48) rectangle (13.44,-6.03);
+  \begin{scope}
+    \clip[rounded corners=2.5pt] (9.16,-4.48) rectangle (13.44,-6.03);
+    \fill[cjPad] (9.16,-4.48) rectangle (13.44,-4.84);
+  \end{scope}
+  \draw[cardborder] (9.16,-4.48) rectangle (13.44,-6.03);
+  \node[font=\sffamily\footnotesize, text=cjInk] at (11.30,-4.66)
+    {\textbf{block $3b+2$ · zero pad}};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (11.30,-5.15)
+    {zero; no active data};
+  \node[font=\sffamily\footnotesize, text=cjInk] at (11.30,-5.47)
+    {keeps causal shift $-L$ local};
+  \node[font=\sffamily\scriptsize, text=cjMuted] at (11.30,-5.80)
+    {separates chunks};
+
+  % --- legend
+  \fill[cjEnc, draw=cjBorder!60, line width=0.25pt]
+    (0.75,-6.49) rectangle (1.10,-6.27);
+  \node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (1.18,-6.38)
+    {encoder token};
+  \fill[cjPredA, draw=cjBorder!60, line width=0.25pt]
+    (3.30,-6.49) rectangle (3.65,-6.27);
+  \node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (3.73,-6.38)
+    {predictor token 0};
+  \fill[cjPredB, draw=cjBorder!60, line width=0.25pt]
+    (6.22,-6.49) rectangle (6.57,-6.27);
+  \node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (6.65,-6.38)
+    {predictor token 1};
+  \fill[cjPad, draw=cjBorder!60, line width=0.25pt]
+    (9.14,-6.49) rectangle (9.49,-6.27);
+  \node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (9.57,-6.38)
+    {zero pad};
+  \fill[cjUnused, draw=cjBorder!60, dashed, line width=0.3pt]
+    (11.01,-6.49) rectangle (11.36,-6.27);
+  \node[font=\sffamily\footnotesize, text=cjInk, anchor=west] at (11.44,-6.38)
+    {unused (zero)};
 \end{scope}
 \end{tikzpicture}
-\caption{Slot layout inside one 32{,}768-slot ciphertext (128 blocks of 256 slots; block
-widths schematic). Top: encoder placement with 17-token frames at stride 33 and 16 zero
-pad blocks per frame. Middle: packed predictor with 32 candidate action pairs at stride 3
-(blocks 0--95) and 32 unused blocks. Bottom: one packed candidate; context latents are
-replicated to blocks $3b,3b+1$, actions sit in slots $[0,10)$ of those blocks, and block
-$3b+2$ is zero padding. Causal shifts of at most 16 blocks in the encoder and 1 block in
-the predictor never cross a frame or candidate boundary.}
+\caption{Slot layout inside one 32{,}768-slot ciphertext (128 blocks of 256 slots; block widths schematic). \textbf{A}, encoder: frames 0 and 1 occupy blocks 0--16 and 33--49, separated by 16-block zero pads, so the frame stride is 33. \textbf{B}, packed predictor at $B_{\max}=32$: 32 chunks $\times$ 3 blocks $=96$ addressed blocks (75\%): 64 token-bearing and 32 zero pads; in Experiment~3 these are one recorded and 31 perturbed chunks. \textbf{C}, one chunk: blocks $3b,3b+1,3b+2$ hold token 0, token 1, and a zero pad; context latents are replicated to $3b,3b+1$, actions fill slots $[0,10)$, and predictions are read from slots $[0,64)$ of block $3b+1$. Causal shifts land in-frame or in padding, so no attention masks are needed.}
 \label{fig:layout}
 \end{figure}
 
+
 \subsection{Homomorphic operators}
 \label{sec:fhe-ops}
+The engine uses five building blocks, each chosen so that its arithmetic matches PyTorch exactly (Appendix~\ref{app:fhe-details}). Cyclic BSGS linear layers use a duplicated state $\tilde x=[x,x]$, plaintext diagonals $D_s[i]=W[i,(i+s)\bmod64]$, and positive rotations. A $64\times64$ token projection then uses BSGS factorization ($s=8g+b$): 14 rotations, 64 ct--pt products, eight parallel sub-rescales, and one output level. Two-sided BSGS handles the patch embedding ($192\to64$) and the action encoder ($10\to32\to64$) with negative and positive passes: 127 ct--pt products per 64-wide chunk and one output level. The bias-free action layers keep zero padding exactly zero.
 
-\paragraph{Cyclic BSGS linear layers.}
-\label{sec:fhe-cyclic}
-All 64$\times$64 token projections (and the folded value projection) use a cyclic BSGS
-operator. With $R_s(x)[i]=x[(i+s)\bmod M]$ and duplicated state $\tilde x=[x,x]$,
-$(\tilde x[i+s])_{i<64}=x[(i+s)\bmod64]$. With plaintext diagonals
-$D_s[i]=W[i,(i+s)\bmod64]$, $s,i=0,\dots,63$,
-\begin{equation}
-y[i]=\sum_{s=0}^{63}D_s[i]\big(R_{+s}\tilde x\big)[i]
-=\sum_{s=0}^{63}W[i,(i+s)\bmod64]\,x[(i+s)\bmod64]=(Wx)[i],
-\label{eq:cyclic}
-\end{equation}
-so the full matrix--vector product uses positive rotations only. BSGS splits $s=8g+b$
-with baby steps $b\in\{0,\dots,7\}$ and giant steps $g\in\{0,\dots,7\}$: compute
-$R_{+1},\dots,R_{+7}$ (7 rotations), form eight partial sums
-$\sum_b D_{8g+b}\odot R_{+b}\tilde x$ (64 ct--pt products), rescale each partial sum (8
-sub-rescales at the same level), rotate giant steps $g>0$ by $+8g$ (7 rotations) and add
-them. The result is a normal ciphertext one level deeper with 14 rotations, 64 ct--pt
-products, 8 sub-rescales and 1 output level. The sub-rescales are parallel rescales of
-independent accumulators: they cost compute, not extra depth, and are needed because
-rotations of unrescaled ciphertexts are invalid in \texttt{FIXEDMANUAL}. Biases are added
-afterwards as plaintext patterns. Duplication is $\mathrm{dup}(x)=x+R_{-64}(x)$ (one
-rotation, no level).
+Block-sum attention uses six doubling offsets $1,2,4,8,16,32$ to sum a causal window inside each block. Squaring gives $a_{ij}=s_{ij}^2$; the $1/T$ and output projection are folded into $V$, so no softmax, exponentiation, or data-dependent division is needed. Polynomial RMSNorm uses 4 levels in the encoder (non-duplicated) and 5 in the predictor (duplicated, with one public 0/1 mask for junk slots); the same coefficients are used in PyTorch and FHE. Gather and readout use two masked rotations to move the CLS states to blocks 0 and 1 (1 level).
 
-\paragraph{Two-sided BSGS.}
-\label{sec:fhe-twosided}
-The patch embedding ($192\to64$) and action encoder ($10\to32\to64$) receive inputs whose
-support is not a duplicated 64-vector. A negative pass covers $k\le i$ with
-$D^-_j[i]=W[i,i-j]$ and a positive pass covers $k>i$ with $D^+_j[i]=W[i,i+j]$; each pass
-uses baby/giant steps and its own batched rescales. A 64-wide chunk costs 127 ct--pt
-products (64 negative + 63 positive terms), $14+14$ rotations and one output level. The
-192-value patch is split into three 64-wide chunks pre-shifted by $R_{+64c}$ ($c=0,1,2$),
-embedded by a two-sided $64\times64$ operator, summed and biased; the patch embedding
-costs 1 level. The action encoder applies the operator to $10\to32$, squares, and applies
-it to $32\to64$; it costs 3 levels and runs in parallel with the encoder. Both action
-layers are bias-free, so zero-padded action blocks remain exactly zero.
-
-\paragraph{Block-sum attention and the quadratic kernel.}
-\label{sec:fhe-attn}
-For query $i$ and key $j$ with duplicated states, the pointwise product after a causal
-shift is $[q_i\odot k_j,q_i\odot k_j]$ in slots $[0,128)$ of the query block. Six doubling
-offsets $1,2,4,8,16,32$, $S(x)=x+R_1x+R_2x+R_4x+R_8x+R_{16}x+R_{32}x$, compute
-$\sum_{j=0}^{63}q_i[j]k_j[j]$ on slots $[0,64)$ of every block: for $i\in[0,64)$ the window
-$[i,i+63]$ covers one full copy of the duplicated array. Slots $[64,128)$ contain partial
-sums (``junk''), but $V$ has support only on $[0,64)$, so junk is multiplied by zero in
-the $AV$ product. With $s_{ij}=q_i^\top k_j/\sqrt{d}$ ($1/\sqrt{d}$ folded into $W_q$),
-\begin{equation}
-a_{ij}=s_{ij}^2\ (j\le i),\qquad y_i=\frac{1}{T}\sum_{j\le i}a_{ij}v_j,
-\label{eq:quadattn}
-\end{equation}
-where $T=17$ in the encoder and $T=2$ in the predictor, and $1/T$ and $W_o$ are folded into
-the value projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$); $b_o$ is added after the
-sum. There is no softmax, no exponentiation and no data-dependent division. For each causal
-shift $\Delta\in\{0,\dots,16\}$ (encoder) or $\{0,1\}$ (predictor), the server computes
-$P=\mathrm{rescale}(Q\odot R_{-\Delta L}K)$ (1 level), $S=\operatorname{block\_sum}(P)$,
-$A=\mathrm{rescale}(S^2)$ (1 level), and $T_\Delta=A\odot R_{-\Delta L}V$; it accumulates
-$T_\Delta$ over shifts, rescales once (1 level), adds $b_o$ and duplicates. $V$ is burned
-to the level of $A$ before the product (2 burns per attention block; 4 total). Attention
-depth is QKV 1 + QK 1 + square 1 + AV 1 = 4 levels. Since $a_{ij}\ge0$ and $a_{ij}=0$ when
-$s_{ij}=0$, zero padding contributes nothing.
-
-\paragraph{Polynomial RMSNorm and the mask trick.}
-\label{sec:fhe-rmsnorm}
-For a token $x$ with $r=\frac1{64}\sum_jx_j^2$ and $S=\sum_jx_j^2=64r$, the normalizer is
-$z=x\,q(r)$ with $q(r)=c_0+c_1r+c_2r^2$. FHE evaluates
-$p(S)=c_0+(c_1/64)S+(c_2/4096)S^2$, so divisions are folded into plaintext coefficients.
-Both encoder read-out and predictor use the same coefficients as PyTorch.
-\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Encoder (non-duplicated, 4 levels).} Square $x$ (+1), form $S$ by
-  duplicating the square ($x^2+R_{-64}x^2$) and applying the six-offset block sum, square
-  $S$ (+1), combine the polynomial and rescale (+1), multiply $x\cdot p$ (+1).
-  \item \textbf{Predictor (duplicated, 5 levels).} Here $x=[v,v]$ and the block sum is
-  exact only on slots $[0,64)$; slots $[64,128)$ hold junk. The graph masks $p$ to
-  $[0,64)$ with a plaintext 0/1 mask and rescales (+1), replicates it to both copies with
-  $p\leftarrow p_0+R_{-64}p_0$, and computes $x\cdot p$ (+1). Without the mask, junk in
-  $[64,128)$ would corrupt the second copy. This is the only data-independent mask besides
-  the CLS gather, and it costs the extra level that makes the predictor RMSNorm 5 levels.
-\end{itemize}
-
-\paragraph{Gather, action encoder, predictor input and output.}
-The CLS gather moves blocks 16 and 49 to blocks 0 and 1 via $R_{+16L}$ and $R_{+48L}$,
-plaintext 0/1 masks and one rescale (1 level). The action encoder runs in parallel and
-costs 3 levels. The predictor input computes $u_t=W_z z_t+W_a a^{\mathrm{emb}}_t+b_u$ with two
-cyclic linear layers, one add and a plaintext bias pattern (1 level), then duplicates; the
-action embedding is aligned with the context latents in this step. One predictor block
-costs 7 levels (4 attention + 3 MLP), the duplicated RMSNorm 5 and the output projection 1.
-Predictions are read from slots $[0,64)$ of blocks $3b+1$ (packed) or block 1 (single).
-
-\subsection{Level budget}
+\subsection{Level budget and operation counts}
 \label{sec:fhe-levels}
-Table~\ref{tab:levels} gives the level plan: each rescale consumes one level, and the
-graph uses all 28 levels of the configured chain. The encoder path is $1+7+1+1+4=14$; the
-predictor adds $1+7+5+1=14$, ending at 28. The action encoder is parallel and ends at level
-3. Measured levels are exactly encoder 14, action 3 and predictor 28. Four level burns (two
-per attention block) align $V$ with the squared scores; they are off the main path. Because
-the graph consumes the full chain there is no level slack: any added block, second
-predictor step or larger normalizer requires a new parameter choice (if still within the
-128-bit security bound), bootstrapping or a redesigned graph. This is the central
+\label{sec:fhe-ops-counts}
+The level plan consumes the chain exactly. Each rescale costs one level, the encoder path is
+$1+7+1+1+4=14$, and the predictor adds $1+7+5+1=14$. The graph therefore uses all 28 levels
+of the configured chain (Table~\ref{tab:levels}). The action encoder is parallel and ends at
+level 3; measured levels are exactly encoder 14, action 3, and predictor 28. Four level burns
+(two per attention block) align $V$ with the squared scores and are off the main path.
+
+Because the graph consumes the full chain, there is no level slack. Any added block, second
+predictor step, or larger normalizer would require a new parameter choice (if still within
+the 128-bit security bound), bootstrapping, or a redesigned graph. This is the central
 scalability ceiling of the current engine.
+
+A single pass performs 1{,}563 additions, 18 plaintext additions, 1{,}420 ct--pt products,
+40 ct--ct products, 26 squares, and 502 rotations, plus 235 rescales and four level burns in
+FHE (Table~\ref{tab:ops}, Appendix~\ref{app:tables}). Packing all 32 action chunks costs
+essentially one single pass: 1{,}568 additions and 507 rotations (the extra five are the
+replicate tree), with identical ct--ct, ct--pt, and square counts. SIMD blocks therefore carry
+the extra chunks at no homomorphic operation cost apart from replication. The slot simulator executes the exact slot operations and is a
+correctness reference only. Rescaling is a no-op there, while real FHE adds 235 explicit
+rescales and four level burns (the four extra ct--pt products multiply by one in
+\texttt{burn\_to}).
 
 \begin{table}[htbp]
 \centering
@@ -294,114 +378,28 @@ Maximum level & \textbf{28} & configured depth 28; no bootstrapping \\
 \end{tabular}
 \end{table}
 
-\subsection{Operation counts}
-\label{sec:fhe-ops-counts}
-Table~\ref{tab:ops} reports slot-simulator counts per component and for the full graph,
-plus real-FHE single-candidate counts. The simulator executes the exact slot operations
-and is a correctness reference only; rescaling is a no-op there. Real FHE adds 235 explicit
-rescales and four level burns; the four extra ct--pt products are multiplications by one
-used by \texttt{burn\_to}. A single pass performs 1{,}563 additions, 18 plaintext
-additions, 1{,}420 ct--pt products, 40 ct--ct products, 26 squares and 502 rotations (plus
-235 rescales in FHE). Packing all 32 candidates costs essentially one single pass:
-1{,}568 additions and 507 rotations (the extra 5 are the replicate tree), with identical
-ct--ct, ct--pt and square counts. SIMD blocks carry the extra candidates at no homomorphic
-operation cost apart from replication.
-
-\begin{table}[htbp]
-\centering
-\caption{Operation counts for one forward pass. Simulator rows are deterministic counts
-from \texttt{research/\allowbreak operator\_profile.csv}; the FHE row is measured on the
-single-candidate run. Rescales occur only in FHE. The packed $B=32$ row is a simulated
-packed graph; measured packed counts are in Experiment~3.}
-\label{tab:ops}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Case & add & add$_{\mathrm{pt}}$ & mul$_{\mathrm{pt}}$ & mul$_{\mathrm{ct}}$ & square & rotate & rescale & burn \\
-\midrule
-Encoder, single (sim) & 894 & 9 & 769 & 35 & 20 & 320 & 0 & 0 \\
-Action encoder (sim) & 135 & 0 & 136 & 0 & 1 & 43 & 0 & 0 \\
-Predictor, single (sim) & 534 & 9 & 515 & 5 & 5 & 139 & 0 & 0 \\
-\midrule
-End-to-end, single (sim) & 1{,}563 & 18 & 1{,}420 & 40 & 26 & 502 & 0 & 0 \\
-End-to-end, single (FHE) & 1{,}563 & 18 & 1{,}424 & 40 & 26 & 502 & 235 & 4 \\
-End-to-end, packed $B=32$ (sim) & 1{,}568 & 18 & 1{,}420 & 40 & 26 & 507 & 0 & 0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \subsection{CKKS accuracy and error decomposition}
 \label{sec:fhe-accuracy}
-The error budget has three layers. \emph{Original-model error} is the teacher's error in
-its own evaluation (native 224$\times$224 \LeWM{} MSE 0.0944, cosine 0.9482;
-Table~\ref{tab:lewm}). \emph{Adaptation error} is the gap between the FHE-friendly \Tiny{}
-plaintext model and the same 64-dimensional targets (MSE 0.4433, cosine 0.6969), with the
-teacher predictor at 0.1135 / 0.9372 as the in-space upper reference. \emph{CKKS and
-implementation error} is FHE versus the plaintext slot simulator (isolating rescale/noise
-effects) and simulator versus PyTorch (isolating folding and slot arithmetic). In the tuned
-clean single-candidate run with the final checkpoint, FHE versus simulator is
+This error budget has three layers. \emph{Original-model error} is the teacher's error in
+its own evaluation: native 224$\times$224 \LeWM{} MSE 0.0944 and cosine 0.9482
+(Table~\ref{tab:lewm}). \emph{Adaptation error} is the gap between the FHE-friendly \Tiny{}
+plaintext model and the same 64-dimensional targets (MSE 0.4433, cosine 0.6969); the
+teacher predictor, at 0.1135 / 0.9372, is the in-space upper reference. \emph{CKKS and
+implementation error} is FHE versus the plaintext slot simulator, which isolates rescale and
+noise effects. The slot simulator and PyTorch share the folded arithmetic by construction,
+and Experiment~1 validates FHE against the folded plaintext reference on validation samples.
+
+On synthetic inputs, the tuned (OMP=8) single-chunk benchmark with the final checkpoint gives
 $1.359\times10^{-5}$ maximum absolute error, $1.577\times10^{-5}$ relative L2,
-$2.97\times10^{-11}$ MSE and cosine 1.000000; the default-threading clean run gives
-$1.339\times10^{-5}$, $1.600\times10^{-5}$ and $3.06\times10^{-11}$, and an earlier
-contention run with a previous checkpoint measured $9.016\times10^{-6}$ max abs and
-$1.375\times10^{-5}$ relative L2 (Appendix~\ref{app:tables}). Simulator versus PyTorch is
-$3.05\times10^{-7}$ (single and packed $B=5$). CKKS noise is more than ten orders of
-magnitude below the model's prediction MSE (0.4433) and about five to six orders below its
-maximum absolute prediction error (5.075); encrypted evaluation is numerically
-indistinguishable from its plaintext FHE-friendly reference. The client/server per-sample
-comparison (12 held-out samples) is Experiment~1 (Section~\ref{sec:exp1}).
+$2.97\times10^{-11}$ MSE, and cosine 1.000000 for FHE versus the simulator. The
+default-threading single-chunk run gives $1.339\times10^{-5}$, $1.600\times10^{-5}$, and
+$3.06\times10^{-11}$. An earlier run under host contention with a previous checkpoint
+measured $9.016\times10^{-6}$ maximum absolute error and $1.375\times10^{-5}$ relative L2
+(Table~\ref{tab:ckks-acc}, Appendix~\ref{app:tables}).
 
-\subsection{Client/server split}
-\label{sec:fhe-split}
-The protocol runs as two OS processes: a client owning $sk$, and a server receiving only a
-public bundle (context, public key, evaluation keys) and the public weights. They
-communicate over loopback TCP using length-prefixed messages: a 4-byte header length, a
-JSON header (recipe, $B$, blob count and byte lengths) and concatenated binary ciphertexts.
-The server deserializes inputs, evaluates the graph, serializes output ciphertext(s) and
-returns them; it never loads a secret key and never calls decrypt
-(Section~\ref{sec:security}). A single-candidate request uploads two fresh ciphertexts
-(60.83~MB) and downloads one output ciphertext (1.05~MB). Table~\ref{tab:split} lists
-setup, client and communication costs. Key generation (3.10~s of compute: key pair 0.16~s,
-evaluation-mult key 0.28~s, 51 rotation keys 2.66~s), the 13.74~s serialization of client
-material (16.5~s in the earlier keygen run) and the 12.41~s evaluation-key load are one-time
-setup costs; the per-request client cost is encryption of $x$ (0.147~s) and $a$ (0.141~s), upload,
-decryption (0.006~s) and download. (The default-threading clean run recorded
-0.220~s / 0.376~s for encryption and 5.8~ms for decryption.) On the server, graph
-construction is also one-time: the JSON's 32.06~s graph-build field includes the
-evaluation-key load, so pure construction is about 20~s (derived); the default-threading
-clean run recorded 41.1~s for the same field and an earlier contention run 54.1~s. The
-tuned clean single-candidate evaluation is 134.93~s (encoder), 20.49~s (action encoder)
-and 40.89~s (predictor), 196.31~s total, with 229.3~s wall time including setup. The
-default-threading clean run on the same 16-vCPU cgroup container took 228.67~s / 36.10~s /
-55.52~s (320.30~s total, 362.82~s wall), 1.63$\times$ slower, because default OpenFHE
-threading oversubscribes the container's cgroup quota. The tuned run is our performance
-reference; Experiment~2 adds memory, key-generation and repeated-run measurements.
+CKKS noise is more than ten orders of magnitude below the model's prediction MSE (0.4433)
+and about five to six orders below its maximum absolute prediction error (5.075); encrypted
+evaluation is numerically indistinguishable from its plaintext FHE-friendly reference. The
+client/server per-sample comparison (12 validation samples) is Experiment~1
+(Section~\ref{sec:exp1}).
 
-\begin{table}[htbp]
-\centering
-\caption{Client/server split: one-time setup, per-request client cost, communication and
-the tuned clean single-candidate server evaluation (\texttt{OMP\_NUM\_THREADS=8},
-\texttt{results/raw/fhe\_smoke\_clean\_omp8.json}); the default-threading clean run is noted
-in the text. Key generation and serialization are one-time setup measurements; peak memory
-and the full Experiment~2 suite are reported in Section~\ref{sec:exp2}.}
-\label{tab:split}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
-\toprule
-Quantity & Measured & Note \\
-\midrule
-Key generation (client) & 3.10 s & keypair 0.16 + mult 0.28 + 51 rot.\ keys 2.66 s \\
-Key serialization (client) & 13.74 s & context + pk + sk + eval keys (16.5 s in earlier run) \\
-Evaluation-key load (server) & 12.41 s & tuned clean run; 12.1 s default-threading run \\
-Server setup incl.\ graph & 32.06 s & JSON field includes key load; pure graph $\approx$20 s (derived) \\
-Encrypt $x$ / $a$ (client) & 0.147 s / 0.141 s & fresh ciphertexts, 30.4 MB each \\
-Upload & 60.83 MB & one $x$ ct + one $a$ ct (single candidate) \\
-Server evaluation & 196.31 s & encoder 134.93, action 20.49, predictor 40.89 s \\
-Download & 1.05 MB & one output ct at level 28 \\
-Decrypt (client) & 0.006 s & plus output deserialization \\
-Wall time (incl.\ setup) & 229.3 s & \texttt{OMP\_NUM\_THREADS=8}; default threading 362.82 s \\
-\bottomrule
-\end{tabularx}
-\end{table}

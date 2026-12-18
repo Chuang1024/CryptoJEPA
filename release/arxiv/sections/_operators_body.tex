@@ -1,0 +1,87 @@
+\paragraph{Cyclic BSGS linear layers.}
+\label{sec:fhe-cyclic}
+All 64$\times$64 token projections (and the folded value projection) use a cyclic BSGS
+operator. With $R_s(x)[i]=x[(i+s)\bmod M]$ and duplicated state $\tilde x=[x,x]$,
+$(\tilde x[i+s])_{i<64}=x[(i+s)\bmod64]$. With plaintext diagonals
+$D_s[i]=W[i,(i+s)\bmod64]$, $s,i=0,\dots,63$,
+\begin{equation}
+y[i]=\sum_{s=0}^{63}D_s[i]\big(R_{+s}\tilde x\big)[i]
+=\sum_{s=0}^{63}W[i,(i+s)\bmod64]\,x[(i+s)\bmod64]=(Wx)[i],
+\label{eq:cyclic}
+\end{equation}
+so the full matrix--vector product uses positive rotations only. BSGS splits $s=8g+b$
+with baby steps $b\in\{0,\dots,7\}$ and giant steps $g\in\{0,\dots,7\}$: compute
+$R_{+1},\dots,R_{+7}$ (7 rotations), form eight partial sums
+$\sum_b D_{8g+b}\odot R_{+b}\tilde x$ (64 ct--pt products), rescale each partial sum (8
+sub-rescales at the same level), rotate giant steps $g>0$ by $+8g$ (7 rotations) and add
+them. The result is a normal ciphertext one level deeper with 14 rotations, 64 ct--pt
+products, 8 sub-rescales and 1 output level. The sub-rescales are parallel rescales of
+independent accumulators: they cost compute, not extra depth, and are needed because
+rotations of unrescaled ciphertexts are invalid in \texttt{FIXEDMANUAL}. Biases are added
+afterwards as plaintext patterns. Duplication is $\mathrm{dup}(x)=x+R_{-64}(x)$ (one
+rotation, no level).
+
+\paragraph{Two-sided BSGS.}
+\label{sec:fhe-twosided}
+The patch embedding ($192\to64$) and action encoder ($10\to32\to64$) receive inputs whose
+support is not a duplicated 64-vector. A negative pass covers $k\le i$ with
+$D^-_j[i]=W[i,i-j]$ and a positive pass covers $k>i$ with $D^+_j[i]=W[i,i+j]$; each pass
+uses baby/giant steps and its own batched rescales. A 64-wide chunk costs 127 ct--pt
+products (64 negative + 63 positive terms), $14+14$ rotations and one output level. The
+192-value patch is split into three 64-wide chunks pre-shifted by $R_{+64c}$ ($c=0,1,2$),
+embedded by a two-sided $64\times64$ operator, summed and biased; the patch embedding
+costs 1 level. The action encoder applies the operator to $10\to32$, squares, and applies
+it to $32\to64$; it costs 3 levels and runs in parallel with the encoder. Both action
+layers are bias-free, so zero-padded action blocks remain exactly zero.
+
+\paragraph{Block-sum attention and the quadratic kernel.}
+\label{sec:fhe-attn}
+For query $i$ and key $j$ with duplicated states, the pointwise product after a causal
+shift is $[q_i\odot k_j,q_i\odot k_j]$ in slots $[0,128)$ of the query block. Six doubling
+offsets $1,2,4,8,16,32$, $S(x)=x+R_1x+R_2x+R_4x+R_8x+R_{16}x+R_{32}x$, compute
+$\sum_{j=0}^{63}q_i[j]k_j[j]$ on slots $[0,64)$ of every block: for $i\in[0,64)$ the window
+$[i,i+63]$ covers one full copy of the duplicated array. Slots $[64,128)$ contain partial
+sums (``junk''), but $V$ has support only on $[0,64)$, so junk is multiplied by zero in
+the $AV$ product. With $s_{ij}=q_i^\top k_j/\sqrt{d}$ ($1/\sqrt{d}$ folded into $W_q$),
+\begin{equation}
+a_{ij}=s_{ij}^2\ (j\le i),\qquad y_i=\frac{1}{T}\sum_{j\le i}a_{ij}v_j,
+\label{eq:quadattn}
+\end{equation}
+where $T=17$ in the encoder and $T=2$ in the predictor, and $1/T$ and $W_o$ are folded into
+the value projection at export ($W_v'=W_o W_v/T$, $b_v'=W_o b_v/T$); $b_o$ is added after the
+sum. There is no softmax, no exponentiation and no data-dependent division. For each causal
+shift $\Delta\in\{0,\dots,16\}$ (encoder) or $\{0,1\}$ (predictor), the server computes
+$P=\mathrm{rescale}(Q\odot R_{-\Delta L}K)$ (1 level), $S=\operatorname{block\_sum}(P)$,
+$A=\mathrm{rescale}(S^2)$ (1 level), and $T_\Delta=A\odot R_{-\Delta L}V$; it accumulates
+$T_\Delta$ over shifts, rescales once (1 level), adds $b_o$ and duplicates. $V$ is burned
+to the level of $A$ before the product (2 burns per attention block; 4 total). Attention
+depth is QKV 1 + QK 1 + square 1 + AV 1 = 4 levels. Since $a_{ij}\ge0$ and $a_{ij}=0$ when
+$s_{ij}=0$, zero padding contributes nothing.
+
+\paragraph{Polynomial RMSNorm and the mask trick.}
+\label{sec:fhe-rmsnorm}
+For a token $x$ with $r=\frac1{64}\sum_jx_j^2$ and $S=\sum_jx_j^2=64r$, the normalizer is
+$z=x\,q(r)$ with $q(r)=c_0+c_1r+c_2r^2$. FHE evaluates
+$p(S)=c_0+(c_1/64)S+(c_2/4096)S^2$, so divisions are folded into plaintext coefficients.
+Both encoder read-out and predictor use the same coefficients as PyTorch.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Encoder (non-duplicated, 4 levels).} Square $x$ (+1), form $S$ by
+  duplicating the square ($x^2+R_{-64}x^2$) and applying the six-offset block sum, square
+  $S$ (+1), combine the polynomial and rescale (+1), multiply $x\cdot p$ (+1).
+  \item \textbf{Predictor (duplicated, 5 levels).} Here $x=[v,v]$ and the block sum is
+  exact only on slots $[0,64)$; slots $[64,128)$ hold junk. The graph masks $p$ to
+  $[0,64)$ with a plaintext 0/1 mask and rescales (+1), replicates it to both copies with
+  $p\leftarrow p_0+R_{-64}p_0$, and computes $x\cdot p$ (+1). Without the mask, junk in
+  $[64,128)$ would corrupt the second copy. This is the only data-independent mask besides
+  the CLS gather, and it costs the extra level that makes the predictor RMSNorm 5 levels.
+\end{itemize}
+
+\paragraph{Gather, action encoder, predictor input and output.}
+The CLS gather moves blocks 16 and 49 to blocks 0 and 1 via $R_{+16L}$ and $R_{+48L}$,
+plaintext 0/1 masks and one rescale (1 level). The action encoder runs in parallel and
+costs 3 levels. The predictor input computes $u_t=W_z z_t+W_a a^{\mathrm{emb}}_t+b_u$ with two
+cyclic linear layers, one add and a plaintext bias pattern (1 level), then duplicates; the
+action embedding is aligned with the context latents in this step. One predictor block
+costs 7 levels (4 attention + 3 MLP), the duplicated RMSNorm 5 and the output projection 1.
+Predictions are read from slots $[0,64)$ of blocks $3b+1$ (packed) or block 1 (single).
+

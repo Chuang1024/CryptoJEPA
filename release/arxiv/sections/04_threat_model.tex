@@ -1,98 +1,60 @@
-\section{Threat Model and Security Goals}
+\section{Threat Model and Security Analysis}
 \label{sec:threat}
+\label{sec:security}
+A semi-honest server should learn nothing about the client's observations, actions, or latents beyond the declared leakage. This section makes that claim precise: we describe the parties and protocol (Section~\ref{sec:threat-parties}), the semi-honest adversary and security goals (Section~\ref{sec:threat-adversary}), the simulation argument (Section~\ref{sec:sec-view}), and the leakage, non-goals, and prior comparison (Section~\ref{sec:threat-leakage}); Section~\ref{sec:limitations} collects the operational limitations.
 
 \subsection{Parties and protocol}
 \label{sec:threat-parties}
-There are two active parties and a public model. The \emph{client} $C$ is the data owner:
-it holds private observations $x$ (two RGB frames, resized by the client to 32$\times$32),
-private actions $a$ (two 10-dimensional action chunks), the FHE secret key $sk$ and the
-public evaluation keys. The \emph{server} $S$ holds the public weights $\mathcal{W}$, the
-public key $pk$, the CKKS context and the evaluation keys; it is the compute party. Model
-weights are public. The protocol has two phases:
-\begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Setup (one-time, client side).} $C$ generates the CKKS key pair and
-  evaluation keys for the 51 rotation indices used by the circuit and exports a server
-  bundle containing the context, $pk$ and evaluation keys. The secret key $sk$ is never
-  copied into the server bundle. $S$ loads the public bundle and builds the plaintext graph
-  constants (BSGS diagonals, bias patterns, gather masks, positional/CLS embeddings).
-  \item \textbf{Inference (one request/response).} $C$ applies only local preprocessing:
-  resize $224\to32$, per-channel standardization with dataset statistics, patchification
-  ($16\times8\times8\times3$), slot packing and CKKS encryption of $x$ and $a$. It sends
-  serialized ciphertexts and a small request header to $S$. $S$ deserializes the inputs,
-  evaluates the context encoder, action encoder and packed predictor on ciphertexts,
-  serializes the output ciphertext(s) and returns them. $C$ decrypts and extracts the
-  predicted latent $\hat{z}\in\R^{64}$ (one per candidate action). There is no per-layer
-  interaction, no decryption on the server and no plaintext model evaluation on the client.
+There are two active parties and a public model. The client $C$ is the data owner: it holds private observations $x$ (two RGB frames, resized by the client to 32$\times$32), private actions $a$ (two 10-dimensional action chunks), the FHE secret key $sk$, and the public evaluation keys. The server $S$ holds the public weights $W$, the public key $pk$, the CKKS context, and the evaluation keys; it is the compute party, and model weights are public. The protocol has two phases:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Setup (one-time, client side).} $C$ generates the CKKS key pair and the evaluation keys for the 51 rotation indices used by the circuit, and exports a server bundle containing the context, $pk$, and evaluation keys. The secret key $sk$ is never copied into the server bundle. $S$ loads the public bundle and builds the plaintext graph constants (BSGS diagonals, bias patterns, gather masks, positional/CLS embeddings).
+  \item \textbf{Inference (one request/response).} $C$ applies only local preprocessing: resize $224\to32$, per-channel standardization with dataset statistics, patchification ($16\times8\times8\times3$), slot packing, and CKKS encryption of $x$ and $a$. It sends serialized ciphertexts and a small request header to $S$. $S$ deserializes the inputs, evaluates the context encoder, action encoder, and packed predictor on ciphertexts, and returns the output ciphertext(s). $C$ decrypts and extracts the predicted latent $\hat z\in\R^{64}$ (one per action chunk).
 \end{enumerate}
-In our implementation the two parties are two OS processes over loopback TCP, exchanging
-length-prefixed JSON headers and serialized ciphertext blobs
-(Section~\ref{sec:fhe-split}); this exercises a real key split, serialization, process
-isolation and the message flow, but it is not a remote deployment and includes no
-transport-layer security. The client never runs patch embedding, the encoder, the action
-encoder or the predictor; it only rearranges, normalizes, encodes and decodes slots.
+There is no per-layer interaction, no decryption on the server, and no plaintext model evaluation on the client. In our implementation, the two parties are two OS processes over loopback TCP exchanging length-prefixed JSON headers and serialized ciphertext blobs (Section~\ref{sec:exp2}). This exercises a real key split, serialization, process isolation, and message flow, but it is not a remote deployment and includes no transport-layer security (TLS).
 
-\subsection{Adversary model and trust assumptions}
+\subsection{Adversary model and security goals}
 \label{sec:threat-adversary}
-We consider a \emph{two-party semi-honest} (honest-but-curious) model: both parties follow
-the protocol, but the server may inspect everything it receives and retain a full
-transcript. The server's view consists of its public material (CKKS context, public key,
-evaluation keys, model weights), the request header (recipe, number of candidates $B$, a
-sample/job identifier, dataset tag, number and sizes of blobs), the input ciphertexts, its
-own timings and operation counts, and the output ciphertext(s). The client's view consists
-of its own inputs, $sk$, the public model, the returned ciphertext and its decrypted
-prediction. We assume the client is trusted with its own data, the server does not collude
-with any party (there is no third party), and model weights are public. We do \emph{not}
-assume a trusted execution environment, secure hardware, an honest-majority MPC committee,
-oblivious transfer, garbled circuits, or per-layer client interaction. We do not consider
-a malicious server that deviates from the circuit, a malicious client that sends malformed
-ciphertexts, or a network adversary in the loopback prototype.
+We consider a two-party semi-honest (honest-but-curious) model: both parties follow the protocol, but the server may inspect everything it receives and retain a full transcript. The server's view consists of its public material (CKKS context, public key, evaluation keys, model weights), the request header (recipe, chunk count $B$, sample/job identifier, dataset tag, blob count and sizes), the input ciphertexts, its timings and operation counts, and the output ciphertext(s). The client's view consists of its inputs, $sk$, the public model, the returned ciphertext, and its decrypted prediction. The client is trusted with its own data, and the server does not collude with any party (there is no third party). We assume no trusted execution environment, secure hardware, honest-majority MPC committee, oblivious transfer, GC, or per-layer client interaction; a malicious server, a malicious client that sends malformed ciphertexts, and a network adversary are outside scope.
 
-\subsection{Security goals}
 \label{sec:threat-goals}
-Our goals are: \textbf{(G1) input privacy}: the server learns no information about $x$ or
-$a$ beyond the declared leakage; \textbf{(G2) latent and output privacy}: the server does
-not learn intermediate latents, action embeddings or the predicted latent $\hat{z}$; only
-the client decrypts; \textbf{(G3) no plaintext shortcut}: every model computation in the
-encrypted graph (patch embedding, encoder block, gather, projector, RMSNorm, action
-encoder, predictor, output projection) runs on ciphertexts, and the server never receives
-$sk$ or plaintext inputs; \textbf{(G4) correctness}: the decrypted output agrees with the
-plaintext \Tiny{} computation up to CKKS approximation, for a semi-honest server;
-\textbf{(G5) 128-bit classical security}; and \textbf{(G6) explicit leakage}: only public
-parameters, public weights, ciphertext sizes, $B$ and recipe, timing, access-pattern
-structure fixed by the circuit, and query count are exposed. Table~\ref{tab:goals} in
-Appendix~\ref{app:tables} maps goals to mechanisms and evidence. Model privacy is not a
-goal (weights are public); malicious security and verifiability are out of scope.
+Our goals are as follows: (G1) \emph{Input privacy}: the server learns no information about $x$ or $a$ beyond the declared leakage. (G2) \emph{Latent and output privacy}: the server does not learn intermediate latents, action embeddings, or the predicted latent $\hat z$; only the client decrypts. (G3) \emph{No plaintext shortcut}: every model computation in the encrypted graph (patch embedding, encoder block, gather, projector, RMSNorm, action encoder, predictor, output projection) runs on ciphertexts, and the server never receives $sk$ or plaintext inputs. (G4) \emph{Correctness}: the decrypted output agrees with the plaintext \Tiny{} computation up to CKKS approximation for a semi-honest server. (G5) \emph{128-bit classical security}; (G6) \emph{Explicit leakage}: only public parameters, public weights, ciphertext sizes, $B$ and recipe, timing, access-pattern structure fixed by the circuit, query count, and prototype harness metadata (sample/dataset identifiers) are exposed; Table~\ref{tab:goals} maps goals to mechanisms and evidence.
 
-\subsection{Leakage and scope}
+\subsection{Server view and simulation argument}
+\label{sec:sec-view}
+\label{sec:sec-props}
+Let $\theta$ be the public weights and layout, $pp$ the public CKKS parameters, $pk$ the public key, $evk$ the evaluation keys, and $(x,a)$ the client inputs. The client locally computes $\tilde x=\mathrm{encode}(\mathrm{preprocess}(x))$ and $\tilde a=\mathrm{encode}(\mathrm{preprocess}(a))$, encrypts $ct_x=\mathrm{Enc}_{pk}(\tilde x)$ and $ct_a=\mathrm{Enc}_{pk}(\tilde a)$, and sends $(ct_x,ct_a)$ with the request metadata. The server computes $ct_z=\mathrm{Eval}(E_\theta,ct_x)$, $ct_a^{\mathrm{emb}}=\mathrm{Eval}(A_\phi,ct_a)$, and $ct_y=\mathrm{Eval}(P_\psi,ct_z,ct_a^{\mathrm{emb}})$, and returns $ct_y$ ($B$ output ciphertexts for Naive/Reuse). The server never receives $sk$; its bundle contains only the context, public key, and evaluation keys, and it constructs the FHE backend with \texttt{public\_key=None}, \texttt{secret\_key=None} and never calls decrypt; all model computation runs on ciphertexts. Its view is $\mathrm{View}_S=(\theta,pp,pk,evk,ct_x,ct_a,\mathrm{metadata},\mathrm{timing},ct_y)$ plus its deterministic evaluation; OpenFHE evaluation has no server-side randomness beyond ciphertext noise.
+
+\begin{proposition}[Semi-honest privacy, informal]
+\label{prop:privacy}
+Assume IND-CPA security (indistinguishability under chosen-plaintext attack) of CKKS at the declared 128-bit classical security level. For a semi-honest server following the protocol, $\mathrm{View}_S$ reveals no information about $x$, $a$, any intermediate latent, or the plaintext prediction beyond the leakage profile of Section~\ref{sec:threat-leakage}.
+\end{proposition}
+
+Four properties establish the simulation argument. First, \emph{fresh encryption and IND-CPA}: CKKS is semantically secure under RLWE, and the client encrypts each request's inputs afresh, so ciphertext equality does not link repeated inputs. Second, \emph{no secret key and no per-layer decryption}: the server bundle contains no $sk$ and the server loads none; $sk$ (15.21~MB) stays client-side, while $pk$ (30.41~MB) and the evaluation keys (6.05~GB) are public and do not enable decryption. Only the final ciphertext is returned (one for single/Packed, $B$ for Naive/Reuse).
+
+Third, \emph{fixed-shape circuits}: there are no data-dependent branches, loops, or decryptions; the packed graph is built for $B_{\max}=32$, evaluates all 96 addressed blocks (64 token-bearing and 32 zero pads) for every $B\le32$, and has identical per-operation counts. Fourth, \emph{no plaintext encoder and safe padding}: the client only resizes, standardizes, patchifies, slot-packs, and encrypts, while patch embedding and all model layers run on the server over ciphertexts. Zero padding is preserved because $f(0)=0$ and bias patterns are zero there; the only masks are public constants (gather masks and the RMSNorm junk mask).
+
+\paragraph{Argument sketch.}
+Fresh ciphertexts $ct_x,ct_a$ are encryptions of $\tilde x,\tilde a$ under $pk$; the evaluation keys are public and do not enable decryption. Replacing them by encryptions of arbitrary fixed vectors of the same shape yields a view computationally indistinguishable under IND-CPA, even given $pk$ and $evk$. The server's evaluation is a deterministic public function of $\theta$ and the ciphertexts, so a simulator given only $\theta$, $pp$, the circuit, and the declared leakage can sample encryptions of fixed vectors and run the same evaluation, producing an indistinguishable view. The returned ciphertext is a valid encryption of the output, which only the client can decrypt; because there is no per-layer decryption, no plaintext intermediate is available to the server.
+
+This is a standard semi-honest simulation argument, not a mechanized game-based proof; it relies on the RLWE/IND-CPA assumption for CKKS at the chosen parameters (set by OpenFHE with \texttt{HEStd\_128\_classic}: $N=65{,}536$, 60-bit first modulus, 40-bit scaling modulus, depth 28). The claim is 128-bit classical, not post-quantum. Client preprocessing happens before encryption on client-controlled data; if the client device is compromised, the inputs leak regardless of FHE.
+
+\subsection{Leakage, non-goals, and comparison}
 \label{sec:threat-leakage}
-The server inevitably learns the public CKKS context, $pk$, the 6.05~GB evaluation keys,
-the public weights, and that a client queried it. It also learns ciphertext sizes and
-counts (fresh ciphertext 30.4~MB, returned ciphertext $\approx$1.05~MB), the recipe, the
-number of candidates $B$ (which it needs to run the packed circuit), and total and
-per-stage timings. In the prototype the request header additionally carries a job/sample
-identifier and dataset tag used for logging; these are not needed for the computation and
-should be removed or randomized in a deployment. The algorithmic access pattern is fixed
-by the layout and recipe, independent of plaintext values: padding blocks are zero, there
-is no data-dependent branching, and all rotations and masks are chosen by the circuit. In
-the packed recipe the circuit is fixed at $B_{\max}=32$ and always evaluates 96 active
-token blocks regardless of the requested $B\le32$; the current header still carries $B$,
-but runtime is independent of $B\le32$ (Section~\ref{sec:packing}). Implementation-level
-timing and cache behavior have not been audited for constant-timeness, and OpenFHE is not
-designed as a constant-time library; this is a residual risk. The client's preprocessing
-is performed before encryption on client-controlled data; if the client device is
-compromised, the inputs leak regardless of FHE.
+\label{sec:sec-leakage}
+\label{sec:sec-nonclaims}
+\label{sec:sec-compare}
+\paragraph{Leakage.}
+Table~\ref{tab:leakage} (Appendix~\ref{app:tables}) lists what the semi-honest server learns. No plaintext input, action, intermediate activation, or predicted latent is exposed; the server also never sees the \LeWM{} teacher, the random target projection, or target latents in the inference protocol. The main residual leakages are the chunk count $B$ and recipe (visible in the request header), ciphertext sizes, timing, and query patterns. The packed circuit's runtime is independent of $B\le32$, but the header still transmits $B$; a deployment treating $B$ as sensitive can omit it and let the client extract its first $B$ predictions from the fixed 32-chunk output (not implemented). The evaluation harness's sample and dataset header fields are logging metadata, not needed for the computation, and should be removed or randomized in a deployment.
 
-The scope is limited. We do not cover malicious servers (a malicious server could return
-an incorrect output; there is no verifiable computation), malicious clients, collusion,
-multi-step rollout or planning (only one-step next-latent prediction over $B$ candidates is
-encrypted), encrypted training, model privacy, transport security or authentication (the
-experiments use loopback TCP), side-channel or physical attacks, or post-quantum security.
-Compared with prior threat models: like NEXUS~\cite{zhang2025nexus} and other
-non-interactive CKKS systems we avoid per-layer interaction and extra servers; unlike
-hybrid HE+MPC/GC systems such as Iron, BOLT, Gazelle, CipherFormer and BLB we use pure FHE
-for the whole graph and accept a larger key/ciphertext footprint; unlike three-party MPC
-systems such as PrivFormer or MPCViT we need no honest-majority committee; unlike
-partial-encryption vision systems (HE CXR, Federated ViT + HE) we encrypt the visual
-encoder itself, not just a classifier or [CLS] tokens; and unlike federated JEPA training
-(Lensemble) or at-rest encryption (7steps) we protect the inference transcript against the
-evaluating server.
+Fresh encryption per request prevents ciphertext-equality linkage, but persistent request timing or connection patterns can still link sessions. Key generation, key serialization, evaluation-key load (6.05~GB), and graph construction are one-time costs not amortized across clients. Implementation-level timing and cache behavior have not been audited for constant-timeness, and OpenFHE is not designed as a constant-time library; this is a residual risk.
+
+\paragraph{Non-goals.}
+Security is against a single semi-honest server; the client is trusted with its own data and $sk$. There is no malicious-server security or verifiability: a malicious server could skip computation or return an incorrect ciphertext, and there is no proof, message authentication code (MAC), attestation, or redundancy. There is no circuit privacy (the server knows and evaluates the circuit; weights and architecture are public); model privacy, training privacy, output privacy from the client, multi-party or threshold deployment, and post-quantum security are also out of scope. Implementation-level side channels---timing, cache, power, faults, library correctness, constant-timeness of OpenFHE---are not audited; the loopback split is a functional split, not a hardened network deployment, and has no TLS or authentication.
+
+\paragraph{Approximation and range.}
+CKKS is approximate: the measured FHE-versus-simulator error is $1.359\times10^{-5}$ maximum absolute and $1.577\times10^{-5}$ relative L2, with cosine 1.000000, on synthetic random inputs. This is negligible relative to model error but not exact; Experiment~1 measures the client/server path on validation samples. The graph is leveled and consumes all 28 levels; changing the architecture requires re-parameterization and re-validation of depth, noise, and 128-bit security. The polynomial RMSNorm is not a global normalizer (the effective factor reaches about 10.8 at $r=80$), so inputs far outside the trained latent distribution could degrade accuracy and noise growth. We have no formal range bound and rely on standardized inputs and trained weights. Leakage of $sk$ breaks confidentiality, while leakage of $pk$/$evk$ does not; any parameter change must preserve and re-state the exact ring dimension, moduli, and depth.
+
+\paragraph{Comparison with prior threat models.}
+Like NEXUS~\cite{zhang2025nexus}, PowerFormer~\cite{park2025powerformer}, and other non-interactive CKKS systems, our server evaluates the whole circuit on ciphertexts with no per-layer interaction and no extra servers. Unlike hybrid HE+MPC/GC systems such as Iron~\cite{hao2022iron}, BOLT~\cite{pang2024bolt}, Gazelle~\cite{juvekar2018gazelle}, CipherFormer~\cite{wang2024cipherformer}, and BLB~\cite{xu2025blb}, we use pure FHE and accept a larger key/ciphertext footprint with no MPC-assisted nonlinearities. The trade-off is a single-round evaluation after setup. Unlike three-party MPC systems such as PrivFormer~\cite{akimoto2023privformer} or MPCViT~\cite{zeng2023mpcvit}, we need no honest-majority committee.
+
+Unlike partial-encryption vision systems (HE CXR~\cite{kim2025hecxr}, Federated ViT + HE~\cite{amin2026fedvit}), we encrypt the visual encoder itself, not only a classifier or [CLS] tokens. Unlike federated JEPA training (Lensemble~\cite{bakhta2026lensemble}) or at-rest weight encryption (7steps~\cite{thorben2026sevensteps}), we protect the inference transcript against the evaluating server. Unlike zkCNN~\cite{liu2021zkcnn} or the authorization zero-knowledge proofs of Nsoh~\cite{nsoh2026hcztia}, we provide confidentiality rather than integrity; combining FHE with zero-knowledge verification is future work. The target encoder is offline, so no claim is made about protecting an encrypted target encoder or encrypted training.

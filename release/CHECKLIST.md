@@ -1,5 +1,8 @@
 # Release checklist — CryptoJEPA v0.1.0
 
+> Historical: this file documents the v0.1.0 release. For the current v0.2.0 release
+> (Experiment 5 + arXiv style revision), see [`v0.2.0/CHECKLIST.md`](v0.2.0/CHECKLIST.md).
+
 Status at hand-off (2026-12-15). Legend: [x] done / verified, [~] partial, [ ] not done.
 
 ## Integrity & security

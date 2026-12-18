@@ -3,145 +3,29 @@
 
 \subsection{CKKS and OpenFHE}
 \label{sec:bg-ckks}
-CKKS~\cite{cheon2017ckks} is a leveled approximate homomorphic encryption scheme over
-$\Z_q[X]/(X^N+1)$ whose plaintexts are real vectors packed into $N/2$ SIMD slots.
-Ciphertexts support addition, plaintext--ciphertext multiplication, ciphertext--ciphertext
-multiplication and cyclic slot rotations; each multiplication followed by a rescale
-consumes one level of the modulus chain. The circuit's multiplicative depth must fit the
-configured depth unless bootstrapping is used. Rotations and relinearization require
-evaluation keys, and the rotation key material grows with the number of distinct rotation
-indices. Security is set by the ring dimension and modulus chain; OpenFHE enforces the
-requested standard (e.g.\ \texttt{HEStd\_128\_classic}) at context generation.
+CKKS~\cite{cheon2017ckks} is a leveled approximate homomorphic encryption scheme over $\Z_q[X]/(X^N+1)$ with real-vector plaintexts packed into $N/2$ SIMD slots. Ciphertexts support addition, plaintext--ciphertext multiplication, ciphertext--ciphertext multiplication, and cyclic slot rotations; each multiplication followed by a rescale consumes one level of the modulus chain. The circuit's multiplicative depth must fit the configured depth unless bootstrapping is used. Rotations and relinearization require evaluation keys, and rotation-key material grows with the number of distinct rotation indices. Security is set by the ring dimension and modulus chain; OpenFHE enforces the requested standard (e.g.\ \texttt{HEStd\_128\_classic}) at context generation.
 
-OpenFHE~\cite{albadawi2022openfhe} is our open-source FHE library (version 1.6.1). We use
-CKKS in \texttt{FIXEDMANUAL} scaling mode, where the application performs explicit
-rescales and every ciphertext's multiplicative level is deterministic; this lets us budget
-levels exactly and batch independent products before a rescale. Rotations are applied to
-normalized ciphertexts, and no bootstrapping is used: the circuit is leveled and must fit
-the depth-28 chain. ``128-bit security'' throughout means 128-bit \emph{classical} security
-under the standard RLWE parameter selection; we do not claim post-quantum security.
+OpenFHE~\cite{albadawi2022openfhe} is our open-source FHE library (version 1.6.1); we use CKKS in \texttt{FIXEDMANUAL} scaling mode, where the application performs explicit rescales and every ciphertext's multiplicative level is deterministic. This lets us budget levels exactly and batch independent products before a rescale. Rotations are applied to normalized ciphertexts, and no bootstrapping is used: the circuit is leveled and must fit the depth-28 chain. Throughout, ``128-bit security'' means 128-bit \emph{classical} security under the standard ring learning with errors (RLWE) parameter selection; we do not claim post-quantum security. FHE-friendliness means low-degree polynomial or square nonlinearities, a circuit depth that fits the chain, and a layout that keeps SIMD slots and rotations busy. Softmax, LayerNorm, and data-dependent branching are expensive or awkward; element-wise squares, polynomial normalization, additions, and plaintext--ciphertext matrix--vector products are cheap. \CJEPA{} co-designs the JEPA around these constraints rather than approximating a full \LeWM{} block.
 
-For a neural network, FHE-friendliness means three things: nonlinearities must be
-expressible as low-degree polynomials or squares, the circuit depth must fit the chain,
-and the computation must be laid out so that SIMD slots and rotations do the heavy lifting.
-Softmax, LayerNorm and data-dependent branching are expensive or awkward; element-wise
-squares, polynomial normalization, additions and plaintext--ciphertext matrix--vector
-products are cheap. \CJEPA{} co-designs the JEPA around these constraints rather than
-approximating a full \LeWM{} block.
-
-\subsection{\LeWM{} and PushT}
+\subsection{\LeWM{}, PushT, and the JEPA objective}
 \label{sec:bg-lewm}
-\LeWM{} is an end-to-end action-conditioned JEPA trained from pixels on PushT and other
-control tasks~\cite{maes2026lewm}. The official checkpoint has 18{,}034{,}478 parameters:
-a ViT-tiny encoder with 12 layers, width 192, 3 heads, patch size 14 and 224$\times$224
-inputs; a 6-layer AdaLN predictor (16 heads of dimension 64, MLP width 2048) with a
-$10\to768\to192$ action embedder; and projector/prediction-projection MLPs of shape
-$192\to2048\to192$ with BatchNorm. \LeWM{} uses a shared encoder with SIGReg regularization
-rather than an EMA target encoder, frameskip 5 and a 3-frame history. We reproduce this
-model in plaintext as our teacher and reference; it is not run under FHE in this work.
+\paragraph{LeWorldModel.}
+\LeWM{} is an end-to-end action-conditioned JEPA trained from pixels on PushT and other control tasks~\cite{maes2026lewm}; its official checkpoint has 18{,}034{,}478 parameters. Its ViT-tiny encoder has 12 layers, width 192, 3 heads, patch size 14, and 224$\times$224 inputs. A 6-layer AdaLN predictor (16 heads of dimension 64, multilayer perceptron (MLP) width 2048) uses a $10\to768\to192$ action embedder, and projector/prediction-projection MLPs of shape $192\to2048\to192$ apply BatchNorm. \LeWM{} uses a shared encoder with SIGReg regularization rather than an exponential moving average (EMA) target encoder, frameskip 5, and a 3-frame history. We reproduce this model in plaintext as our teacher and reference; it is not run under FHE in this work.
 
-PushT is a 2D planar pushing task with a 7-dimensional state, 2-dimensional actions and
-RGB observations. We regenerate the data with the official \texttt{stable-worldmodel}
-environment \texttt{swm/PushT-v1} and its \texttt{WeakPolicy(dist\_constraint=100)}
-collection policy (the same policy as the upstream release), fixed seed 3072, 600 episodes
-of 201 frames at frameskip 5; collection took 290~s (\texttt{data/collect.log}). We
-regenerate rather than use the official 13.1~GB HDF5 release because it expands to more
-than 40~GB and does not fit on the 50~GB disk of the compute host. All frames are stored at
-32$\times$32 for \Tiny{} (the client-side resize target); every 15th episode is also stored
-at 224$\times$224 for the \LeWM{} evaluation set (128 samples). Validation episodes have
-index $\bmod\,10=3$, and the 224$\times$224 evaluation episodes have index $\bmod\,15=0$;
-both are disjoint from training. This yields 30{,}000 training and 3{,}000 validation
-windows for \Tiny{}, each with three frames, two 10-dimensional action chunks and three
-7-dimensional states. Figure~\ref{fig:system} summarizes the architecture and encrypted
-inference path.
+\paragraph{PushT data.}
+PushT is a 2D planar pushing task with a 7-dimensional state, 2-dimensional actions, and RGB observations. We regenerate the data with the official \texttt{stable-worldmodel} environment \texttt{swm/PushT-v1} and its \texttt{WeakPolicy(dist\_constraint=100)} collection policy, matching the upstream release, with fixed seed 3072 and 600 episodes of 201 frames at frameskip 5; collection took 290~s (\texttt{data/collect.log}). We avoid the official 13.1~GB HDF5 release because it expands beyond 40~GB and does not fit on the compute host's 50~GB disk. All frames are stored at 32$\times$32 for \Tiny{} (the client-side resize target); every 15th episode is also stored at 224$\times$224 for the \LeWM{} evaluation set (128 samples). Validation episodes have index $\bmod\,10=3$, and the 224$\times$224 evaluation episodes have index $\bmod\,15=0$; both are disjoint from training. This yields 30{,}000 training and 3{,}000 validation windows for \Tiny{}, each with three frames, two 10-dimensional action chunks, and three 7-dimensional states.
 
-\paragraph{Teacher reproduction and data validation.}
-\label{sec:bg-lewm-repro}
-The official checkpoint on the regenerated 224$\times$224 evaluation set predicts the
-next latent with MSE 0.0944, relative L2 0.269 and cosine 0.9482, versus 0.1657 / 0.352 /
-0.9103 for a state-keeping copy and 0.7625 / 0.885 / 0.451 for a mean-latent baseline
-(Table~\ref{tab:lewm}). It remains accurate when the same frames are downsampled to
-32$\times$32 and upsampled back to 224$\times$224 (MSE 0.1209, cosine 0.9318), the input
-regime of \Tiny{}. A 5-fold cross-validated ridge probe ($\lambda=100$, standardized state
-units) from the 192-dimensional latent to the 7-dimensional state gives an L2 error of
-1.75, close to the target-latent oracle (1.76) and better than a state-keeping copy (1.78)
-or keeping the true state (1.99); on the 32$\times$32-upsampled inputs the probe error is
-1.466 versus 1.894 for true-state keeping. The \Tiny{} probe in
-Section~\ref{sec:tiny-results} uses a different protocol (fixed ridge fit on teacher train
-latents, raw state units) and is not comparable. These checks validate the regenerated
-data and confirm that the teacher provides a strong, non-degenerate target signal. The
-\LeWM{} latency is 4.86~ms/sample on an H20 at batch size 8 in the first clean run and
-5.2--9.7~ms/sample in later runs under host load and profiling (the logged run in
-\texttt{results/raw/lewm\_repro.json} records 9.75~ms/sample); no FHE \LeWM{} is attempted.
+\paragraph{Teacher validation.}
+The official checkpoint on the regenerated 224$\times$224 evaluation set predicts the next latent with MSE 0.0944 and cosine 0.9482; a state-keeping copy reaches 0.1657 / 0.9103 and a mean-latent baseline 0.7625 / 0.451 (Table~\ref{tab:lewm}). A 5-fold cross-validated ridge probe from the 192-dimensional latent to the 7-dimensional state gives an L2 error of 1.75, close to the target-latent oracle (1.76) and better than a state-keeping copy (1.78) or keeping the true state (1.99). The \Tiny{} probe in Section~\ref{sec:tiny-results} uses a different protocol (fixed ridge fit on teacher train latents, raw state units) and is not comparable. These checks confirm that the regenerated data are valid and that the teacher provides a strong, non-degenerate target signal. No FHE \LeWM{} is attempted; its logged plaintext latency is 9.75~ms/sample on an H20 (\texttt{results/raw/lewm\_repro.json}), a useful reference for the gap discussed in Section~\ref{sec:limitations}.
 
-\subsection{JEPA objective and action conditioning}
-\label{sec:bg-jepa}
-Let $x_0,\dots,x_H$ be observations and $a_0,\dots,a_{H-1}$ action chunks. A JEPA consists
-of a context encoder $E_\theta:\mathcal{X}\to\R^d$, an action encoder
-$A_\phi:\mathcal{A}\to\R^d$, a latent predictor $P_\psi$ and a target encoder used only in
-training. The canonical objective is a latent-space prediction loss,
+\paragraph{JEPA objective and action conditioning.}
+Let $x_0,\dots,x_H$ be observations and $a_0,\dots,a_{H-1}$ action chunks; a JEPA consists of a context encoder $E_\theta:\mathcal{X}\to\R^d$, an action encoder $A_\phi:\mathcal{A}\to\R^d$, a latent predictor $P_\psi$, and a target encoder used only in training. The canonical objective is a latent-space prediction loss,
 \begin{equation}
 \label{eq:jepa-loss}
 \mathcal{L}_{\mathrm{pred}}(\theta,\phi,\psi)
 = \E_{x,a}\Big[\norm{P_\psi\big(E_\theta(x_{0:H-1}), A_\phi(a_{0:H-1})\big)
   - \operatorname{sg}\big(E_{\mathrm{tgt}}(x_{1:H})\big)}_2^2\Big],
 \end{equation}
-with stop-gradient $\operatorname{sg}$. Without a target mechanism this loss has a trivial
-collapsed solution (constant latents). JEPAs prevent collapse with an EMA target encoder
-(I-JEPA, V-JEPA), a shared encoder with a regularizer such as SIGReg (LeJEPA, \LeWM), or a
-frozen non-degenerate target representation. For an action-conditioned world model the
-predictor must also use the action; \LeWM{} injects the action embedding via AdaLN-style
-modulation. A deployed model contains only $E_\theta$, $A_\phi$ and $P_\psi$; the target
-encoder exists only to define training targets.
+with stop-gradient $\operatorname{sg}$. Without a target mechanism this loss has a trivial collapsed solution (constant latents); JEPAs prevent collapse with an EMA target encoder (I-JEPA, V-JEPA), a shared encoder with a regularizer such as SIGReg (LeJEPA, \LeWM), or a frozen non-degenerate target representation. For an action-conditioned world model, the predictor must also use the action; \LeWM{} injects the action embedding via AdaLN-style modulation. A deployed model contains only $E_\theta$, $A_\phi$, and $P_\psi$; the target encoder exists only to define training targets.
 
-Our task is action-conditioned next-latent prediction with history $H=2$: state the model
-sees two context frames $x_0,x_1$ and two action chunks $a_0,a_1$, and predicts the latent
-of $x_2$ (and, during training, the latent of $x_1$ from $x_0,a_0$). We use a frozen
-\LeWM{} teacher to define unit-RMS 64-dimensional targets and add an alignment loss on the
-context latents; this is a distillation variant of the JEPA objective rather than
-end-to-end training from pixels (Section~\ref{sec:tiny}). Prediction quality is measured in
-target space by MSE, relative L2 and cosine similarity, and by a ridge state probe that
-asks how much 7-dimensional PushT state is linearly decodable from a predicted latent.
-
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[
-  font=\footnotesize,
-  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=0.72cm},
-  arr/.style={-{Latex[length=2mm]}, thick},
-  dasharr/.style={-{Latex[length=2mm]}, thick, dashed},
-  node distance=0.55cm
-]
-\node[box, fill=blue!7, minimum width=3.5cm] (client) {\textbf{Client} (holds $sk$)};
-\node[box, fill=blue!4, below=0.45cm of client, minimum width=3.5cm, text width=3.3cm]
-  (prep) {resize $224\!\to\!32$, standardise,\\ patchify, slot-pack, CKKS encrypt};
-\node[box, fill=blue!4, below=0.35cm of prep, minimum width=3.5cm, text width=3.3cm]
-  (dec) {decrypt $\mathrm{Enc}(\hat z)$,\\ extract latent};
-\node[box, fill=orange!8, minimum width=5.6cm, right=3.1cm of client] (server)
-  {\textbf{Server} (no $sk$; public weights + eval keys)};
-\node[box, fill=orange!5, below=0.45cm of server, minimum width=5.6cm, text width=5.4cm]
-  (enc) {Context encoder: 2 frames $\times$ (16 patches + CLS),\\ 1 causal quadratic block $\to z\in\R^{64}$};
-\node[box, fill=orange!5, below=0.35cm of enc, minimum width=5.6cm, text width=5.4cm]
-  (act) {Action encoder $10\!\to\!32\!\to\!64$ (bias-free),\\ additive conditioning $u_t=W_z z_t+W_a a_t+b_u$};
-\node[box, fill=orange!5, below=0.35cm of act, minimum width=5.6cm, text width=5.4cm]
-  (pred) {Packed predictor: 1 causal block, $B\le32$ candidates\\ in one ciphertext $\to \mathrm{Enc}(\hat z)$};
-\draw[arr] (client.south) -- (prep.north);
-\draw[arr] (prep.south) -- (dec.north);
-\draw[arr, blue!60!black] (prep.east) -- node[above, align=center]{$\mathrm{Enc}(x),\mathrm{Enc}(a)$\\ \scriptsize 60.83\,MB} (enc.west);
-\draw[arr, blue!60!black] (pred.east) -- ++(0.55,0) |- node[pos=0.72, below, align=center]{$\mathrm{Enc}(\hat z)$\\ \scriptsize 1.05\,MB} (dec.east);
-\draw[arr] (server.south) -- (enc.north);
-\draw[arr] (enc.south) -- (act.north);
-\draw[arr] (act.south) -- (pred.north);
-\node[box, fill=green!7, dashed, minimum width=5.6cm, below=0.55cm of pred, text width=5.3cm]
-  (teacher) {\textbf{Offline teacher (plaintext, not in FHE graph)}\\ official \LeWM{} ViT-tiny (18.03M); $32\!\to\!224$ upsample; $192\!\to\!64$ random projection; unit-RMS targets for frames $0,1,2$};
-\draw[dasharr, green!45!black] (teacher.west) -| node[pos=0.25, left, align=right]{training\\ targets} ([xshift=-0.25cm]prep.south west);
-\node[above=0.35cm of server, align=center, text=orange!60!black]
-  {\scriptsize evaluates on ciphertexts only; never decrypts; sees $B$ and recipe};
-\end{tikzpicture}
-\caption{System overview. The client owns the secret key and performs only resize,
-standardization, patchification, slot packing and CKKS encoding/decoding. The server
-evaluates the context encoder, action encoder and packed action-conditioned predictor on
-ciphertexts. The frozen official \LeWM{} teacher is applied offline to produce training
-targets and reference predictions; it is not part of the encrypted inference graph.}
-\label{fig:system}
-\end{figure}
+Our task is action-conditioned next-latent prediction with history $H=2$: the model sees two context frames $x_0,x_1$ and two action chunks $a_0,a_1$ and predicts the latent of $x_2$; during training, it also predicts the latent of $x_1$ from $x_0,a_0$. We use a frozen \LeWM{} teacher to define unit-RMS 64-dimensional targets and add an alignment loss on the context latents; this is a distillation variant of the JEPA objective rather than end-to-end training from pixels (Section~\ref{sec:tiny}). Prediction quality is measured in target space by mean squared error (MSE), relative L2, and cosine similarity, and by a ridge state probe that asks how much 7-dimensional PushT state is linearly decodable from a predicted latent.

@@ -1,0 +1,404 @@
+\begin{thebibliography}{49}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Akimoto et~al.(2023)Akimoto, Fukuchi, Akimoto, and
+  Sakuma]{akimoto2023privformer}
+Yoshimasa Akimoto, Kazuto Fukuchi, Youhei Akimoto, and Jun Sakuma.
+\newblock {Privformer: Privacy-preserving Transformer with MPC}.
+\newblock In \emph{2023 IEEE 8th European Symposium on Security and Privacy
+  (EuroS\&P)}, 2023.
+\newblock \doi{10.1109/EuroSP57164.2023.00031}.
+
+\bibitem[Alexandru et~al.(2018)Alexandru, Morari, and
+  Pappas]{alexandru2018cloudmpc}
+Andreea~B. Alexandru, Manfred Morari, and George~J. Pappas.
+\newblock {Cloud-based MPC with Encrypted Data}.
+\newblock In \emph{2018 IEEE Conference on Decision and Control (CDC)}, 2018.
+\newblock URL \url{https://arxiv.org/abs/1803.09891}.
+
+\bibitem[Amin et~al.(2026)Amin, Hasan, Hong, and Ullah]{amin2026fedvit}
+Al~Amin, Kamrul Hasan, Liang Hong, and Sharif Ullah.
+\newblock {Privacy-Preserving Federated Vision Transformer Learning Leveraging
+  Lightweight Homomorphic Encryption in Medical AI}.
+\newblock In \emph{2026 International Conference on Computing, Networking and
+  Communications (ICNC)}, 2026.
+\newblock \doi{10.1109/ICNC68183.2026.11416875}.
+
+\bibitem[Assran et~al.(2023)Assran, Duval, Misra, Bojanowski, Vincent, Rabbat,
+  LeCun, and Ballas]{assran2023ijepa}
+Mahmoud Assran, Quentin Duval, Ishan Misra, Piotr Bojanowski, Pascal Vincent,
+  Michael Rabbat, Yann LeCun, and Nicolas Ballas.
+\newblock {Self-Supervised Learning from Images with a Joint-Embedding
+  Predictive Architecture}.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 15619--15629, 2023.
+\newblock \doi{10.1109/CVPR52729.2023.01499}.
+
+\bibitem[Assran et~al.(2025)Assran, Bardes, Fan, Garrido, Howes, Komeili,
+  Muckley, Rizvi, Roberts, Sinha, Zholus, Arnaud, Gejji, Martin, Hogan, Dugas,
+  Bojanowski, Khalidov, Labatut, Massa, Szafraniec, Krishnakumar, Li, Ma,
+  Chandar, Meier, LeCun, Rabbat, and Ballas]{assran2025vjepa2}
+Mido Assran, Adrien Bardes, David Fan, Quentin Garrido, Russell Howes, Mojtaba
+  Komeili, Matthew Muckley, Ammar Rizvi, Claire Roberts, Koustuv Sinha, Artem
+  Zholus, Sergio Arnaud, Abha Gejji, Ada Martin, Francois~Robert Hogan, Daniel
+  Dugas, Piotr Bojanowski, Vasil Khalidov, Patrick Labatut, Francisco Massa,
+  Marc Szafraniec, Kapil Krishnakumar, Yong Li, Xiaodong Ma, Sarath Chandar,
+  Franziska Meier, Yann LeCun, Michael Rabbat, and Nicolas Ballas.
+\newblock {V-JEPA 2: Self-Supervised Video Models Enable Understanding,
+  Prediction and Planning}.
+\newblock arXiv preprint arXiv:2506.09985, 2025.
+
+\bibitem[Badawi et~al.(2022)Badawi, Alexandru, Bates, Bergamaschi, Cousins,
+  Erabelli, Genise, Halevi, Hunt, Kim, Lee, Liu, Micciancio, Pascoe, Polyakov,
+  Quah, R.V., Rohloff, Saylor, Suponitsky, Triplett, Vaikuntanathan, and
+  Zucca]{albadawi2022openfhe}
+Ahmad~Al Badawi, Andreea Alexandru, Jack Bates, Flavio Bergamaschi, David~Bruce
+  Cousins, Saroja Erabelli, Nicholas Genise, Shai Halevi, Hamish Hunt, Andrey
+  Kim, Yongwoo Lee, Zeyu Liu, Daniele Micciancio, Carlo Pascoe, Yuriy Polyakov,
+  Ian Quah, Saraswathy R.V., Kurt Rohloff, Jonathan Saylor, Dmitriy Suponitsky,
+  Matthew Triplett, Vinod Vaikuntanathan, and Vincent Zucca.
+\newblock {OpenFHE: Open-Source Fully Homomorphic Encryption Library}.
+\newblock In \emph{Proceedings of the 10th Workshop on Encrypted Computing \&
+  Applied Homomorphic Cryptography (WAHC 2022)}, pages 53--63. ACM, 2022.
+\newblock \doi{10.1145/3560827.3563379}.
+
+\bibitem[Bakhta(2026)]{bakhta2026lensemble}
+Abdelhamid Bakhta.
+\newblock {Lensemble: Research stack for reproducible federated training and
+  evaluation of action-conditioned JEPA world models}.
+\newblock GitHub repository and specification corpus, 2026.
+\newblock URL \url{https://github.com/AbdelStark/Lensemble}.
+
+\bibitem[Balestriero and LeCun(2025)]{balestriero2025lejepa}
+Randall Balestriero and Yann LeCun.
+\newblock {LeJEPA: Provable and Scalable Self-Supervised Learning Without the
+  Heuristics}.
+\newblock arXiv preprint arXiv:2511.08544, 2025.
+
+\bibitem[Bardes et~al.(2024)Bardes, Garrido, Ponce, Chen, Rabbat, LeCun,
+  Assran, and Ballas]{bardes2024vjepa}
+Adrien Bardes, Quentin Garrido, Jean Ponce, Xinlei Chen, Michael Rabbat, Yann
+  LeCun, Mahmoud Assran, and Nicolas Ballas.
+\newblock {Revisiting Feature Prediction for Learning Visual Representations
+  from Video}.
+\newblock \emph{Transactions on Machine Learning Research (TMLR)}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2404.08471}.
+
+\bibitem[Bhosikar et~al.(2026)Bhosikar, Meng, Sharma, and
+  Lao]{bhonsikar2026spoofing}
+Kunal Bhosikar, Nicole Meng, Charu Sharma, and Yingjie Lao.
+\newblock {Spoofing the Latent State: Imperceptible Goal-Image Attacks Derail
+  Planning in LeWorldModel}.
+\newblock arXiv preprint arXiv:2611.00427, 2026.
+
+\bibitem[Chen et~al.(2026)Chen, Shukor, Moutakanni, Chung, Yu, Kasarla, Bang,
+  Bolourchi, LeCun, and Fung]{chen2026vljepa}
+Delong Chen, Mustafa Shukor, Theo Moutakanni, Willy Chung, Jade Yu, Tejaswi
+  Kasarla, Yejin Bang, Allen Bolourchi, Yann LeCun, and Pascale Fung.
+\newblock {VL-JEPA: Joint Embedding Predictive Architecture for
+  Vision-language}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2512.10942}.
+
+\bibitem[Chen et~al.(2022)Chen, Bao, Huang, Dong, Jiao, Jiang, Zhou, Li, and
+  Wei]{chen2022thex}
+Tianyu Chen, Hangbo Bao, Shaohan Huang, Li~Dong, Binxing Jiao, Daxin Jiang,
+  Haoyi Zhou, Jianxin Li, and Furu Wei.
+\newblock {THE-X: Privacy-Preserving Transformer Inference with Homomorphic
+  Encryption}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2022}, 2022.
+\newblock \doi{10.18653/v1/2022.findings-acl.277}.
+
+\bibitem[Cheon et~al.(2017)Cheon, Kim, Kim, and Song]{cheon2017ckks}
+Jung~Hee Cheon, Andrey Kim, Miran Kim, and Yongsoo Song.
+\newblock {Homomorphic Encryption for Arithmetic of Approximate Numbers}.
+\newblock In \emph{Advances in Cryptology -- ASIACRYPT 2017}, volume 10624 of
+  \emph{Lecture Notes in Computer Science}, pages 409--437. Springer, 2017.
+\newblock \doi{10.1007/978-3-319-70694-8_15}.
+
+\bibitem[Comi(2026)]{comi2026gait}
+Daniele Comi.
+\newblock {GAIT: Verifying AI Agents' Conduct Against Their Declared Intent
+  with Goal-Conditioned World Models and Anytime-Valid Tests}.
+\newblock arXiv preprint arXiv:2612.14080, 2026.
+
+\bibitem[Dhar and Gupta(2026)]{wang2026netjepa}
+Archisman Dhar and Kritik Gupta.
+\newblock {Net-JEPA: Context-Aware Flow Embeddings for Encrypted Network
+  Traffic}.
+\newblock GitHub repository and Hugging Face model card, 2026.
+\newblock URL \url{https://github.com/Stinson-83/Net-JEPA}.
+
+\bibitem[Gilad-Bachrach et~al.(2016)Gilad-Bachrach, Dowlin, Laine, Lauter,
+  Naehrig, and Wernsing]{dowlin2016cryptonets}
+Ran Gilad-Bachrach, Nathan Dowlin, Kim Laine, Kristin Lauter, Michael Naehrig,
+  and John Wernsing.
+\newblock {CryptoNets: Applying Neural Networks to Encrypted Data with High
+  Throughput and Accuracy}.
+\newblock In \emph{Proceedings of the 33rd International Conference on Machine
+  Learning (ICML)}, volume~48 of \emph{Proceedings of Machine Learning
+  Research}, pages 201--210. PMLR, 2016.
+\newblock URL \url{http://proceedings.mlr.press/v48/gilad-bachrach16.html}.
+
+\bibitem[Hao et~al.(2022)Hao, Li, Chen, Xing, Xu, and Zhang]{hao2022iron}
+Meng Hao, Hongwei Li, Hanxiao Chen, Pengzhi Xing, Guowen Xu, and Tianwei Zhang.
+\newblock {Iron: Private Inference on Transformers}.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS
+  2022)}, 2022.
+\newblock \doi{10.52202/068431-1143}.
+
+\bibitem[Holaza et~al.(2026)Holaza, Kalúz, Furka, Klaučo, and
+  Oravec]{holaza2026encryptedmpc}
+Juraj Holaza, Martin Kalúz, Matúš Furka, Martin Klaučo, and Juraj Oravec.
+\newblock {Safety and Security: Experimental Validation of Encrypted Model
+  Predictive Control}.
+\newblock arXiv preprint arXiv:2607.21136, 2026.
+
+\bibitem[Huang et~al.(2026)Huang, Ke, Chen, Jiang, and
+  Zhang]{huang2026physrfworldjepa}
+Yicheng Huang, Feng Ke, Linhan Chen, Ziyi Jiang, and Xiu~Yin Zhang.
+\newblock {PhysRF-WorldJEPA: Transforming Heterogeneous Large Language Models
+  into Manifold-Decoupled Millimeter-Wave Radar World Models}.
+\newblock arXiv preprint arXiv:2611.32113, 2026.
+
+\bibitem[Juvekar et~al.(2018)Juvekar, Vaikuntanathan, and
+  Chandrakasan]{juvekar2018gazelle}
+Chiraag Juvekar, Vinod Vaikuntanathan, and Anantha Chandrakasan.
+\newblock {Gazelle: A Low Latency Framework for Secure Neural Network
+  Inference}.
+\newblock In \emph{27th USENIX Security Symposium (USENIX Security 18)}, 2018.
+\newblock URL
+  \url{https://www.usenix.org/conference/usenixsecurity18/presentation/juvekar}.
+
+\bibitem[Kabir et~al.(2026)Kabir, Iltaf, Malik, Khan, Iqbal, and
+  Khan]{kabir2026emf}
+Hasnain Kabir, Naima Iltaf, Usman~Mehmood Malik, Muhammad~Junaid Khan, Javed
+  Iqbal, and Hassan Khan.
+\newblock {Encrypted Masked Modeling and Gated Fusion for privacy-preserving
+  content-based image retrieval}.
+\newblock \emph{Journal of Visual Communication and Image Representation},
+  2026.
+\newblock \doi{10.1016/j.jvcir.2026.104846}.
+
+\bibitem[Keller et~al.(2023)Keller, Suau, and
+  Zappella]{keller2023homomorphicssl}
+T.~Anderson Keller, Xavier Suau, and Luca Zappella.
+\newblock {Homomorphic Self-Supervised Learning}.
+\newblock \emph{Transactions on Machine Learning Research (TMLR)}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2211.08282}.
+
+\bibitem[Kharoh(2026)]{kharoh2026jepaprivacy}
+Kharoh.
+\newblock {LeJEPA vs MAE Federated Privacy (ImageNette + MNIST)}.
+\newblock GitHub repository, 2026.
+\newblock URL \url{https://github.com/Kharoh/jepa-privacy}.
+
+\bibitem[Kim et~al.(2026)Kim, Lee, Kim, and heum Kim]{kim2026wifijepa}
+Doeon Kim, Jungyoon Lee, Seongsin Kim, and Seong heum Kim.
+\newblock {WiFi-JEPA: Self-supervised Learning for WiFi-CSI 3D Human Pose
+  Estimation}.
+\newblock arXiv preprint arXiv:2607.11064, 2026.
+
+\bibitem[Kim et~al.(2025)Kim, Jo, Ra, and Park]{kim2025hecxr}
+Jonghun Kim, Gyeongdeok Jo, Sinyoung Ra, and Hyunjin Park.
+\newblock {Privacy-Preserving Chest X-ray Classification in Latent Space with
+  Homomorphically Encrypted Neural Inference}.
+\newblock arXiv preprint arXiv:2506.15258, 2025.
+
+\bibitem[Kong et~al.(2026)Kong, Vellayappan, Chin, Khan, and
+  Wu]{kong2026hernnmpc}
+Xiangyin Kong, Keerthana Vellayappan, Jason T.~Y. Chin, Saif~A. Khan, and Zhe
+  Wu.
+\newblock {Homomorphically encrypted neural network modeling and predictive
+  control for data-privacy-preserving control systems}.
+\newblock \emph{Control Engineering Practice}, 2026.
+\newblock \doi{10.1016/j.conengprac.2026.106848}.
+
+\bibitem[LeCun(2022)]{lecun2022path}
+Yann LeCun.
+\newblock {A Path Towards Autonomous Machine Intelligence}.
+\newblock OpenReview preprint, version 0.9.2, June 2022, 2022.
+\newblock URL \url{https://openreview.net/pdf?id=BZ5a1r-kVsf}.
+
+\bibitem[Liu et~al.(2021)Liu, Xie, and Zhang]{liu2021zkcnn}
+Tianyi Liu, Xiang Xie, and Yupeng Zhang.
+\newblock {zkCNN: Zero Knowledge Proofs for Convolutional Neural Network
+  Predictions and Accuracy}.
+\newblock In \emph{Proceedings of the 2021 ACM SIGSAC Conference on Computer
+  and Communications Security (CCS 2021)}, 2021.
+\newblock \doi{10.1145/3460120.3485379}.
+
+\bibitem[Maes et~al.(2026)Maes, Lidec, Scieur, LeCun, and
+  Balestriero]{maes2026lewm}
+Lucas Maes, Quentin~Le Lidec, Damien Scieur, Yann LeCun, and Randall
+  Balestriero.
+\newblock {LeWorldModel: Stable End-to-End Joint-Embedding Predictive
+  Architecture from Pixels}.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2603.19312}.
+
+\bibitem[Naoumi et~al.(2026)Naoumi, Bennis, and
+  Chafii]{naoumi2026homomorphicwm}
+Salmane Naoumi, Mehdi Bennis, and Marwa Chafii.
+\newblock {Structured Latent Dynamics in Wireless CSI via Homomorphic World
+  Models}.
+\newblock In \emph{IEEE International Conference on Communications (ICC 2026)},
+  2026.
+\newblock \doi{10.1109/ICC59461.2026.11587668}.
+
+\bibitem[Nsoh(2026)]{nsoh2026hcztia}
+Jovita~T. Nsoh.
+\newblock {Human-Centric Zero Trust Identity Architecture for the Fifth
+  Industrial Revolution: A JEPA-Driven Approach to Adaptive Identity
+  Governance}.
+\newblock \emph{Electronics}, 15\penalty0 (9):\penalty0 1878, 2026.
+\newblock \doi{10.3390/electronics15091878}.
+
+\bibitem[Pandey(2025)]{pandey2025polygrace}
+Daksh Pandey.
+\newblock {Polynomial Contrastive Learning for Privacy-Preserving
+  Representation Learning on Graphs}.
+\newblock arXiv preprint arXiv:2509.25205, 2025.
+
+\bibitem[Pang et~al.(2024)Pang, Zhu, Möllering, Zheng, and
+  Schneider]{pang2024bolt}
+Qi~Pang, Jinhao Zhu, Helen Möllering, Wenting Zheng, and Thomas Schneider.
+\newblock {BOLT: Privacy-Preserving, Accurate and Efficient Inference for
+  Transformers}.
+\newblock In \emph{2024 IEEE Symposium on Security and Privacy (SP)}, 2024.
+\newblock \doi{10.1109/SP54263.2024.00130}.
+
+\bibitem[Parameshwaran et~al.(2026)Parameshwaran, Aftabi, Hanchate,
+  Bukkapatnam, Li, and Wang]{parameshwaran2026dwm}
+Aditya Parameshwaran, Navid Aftabi, Abhishek Hanchate, Satish T.~S.
+  Bukkapatnam, Dan Li, and Yue Wang.
+\newblock {Dynamic Watermarking and Action-Conditioned Latent Dynamics for
+  Secure Vision-Based Controllers}.
+\newblock arXiv preprint arXiv:2611.07403, 2026.
+
+\bibitem[Park et~al.(2025)Park, Lee, and Lee]{park2025powerformer}
+Dongjin Park, Eunsang Lee, and Joon-Woo Lee.
+\newblock {Powerformer: Efficient and High-Accuracy Privacy-Preserving Language
+  Model with Homomorphic Encryption}.
+\newblock In \emph{Proceedings of the 63rd Annual Meeting of the Association
+  for Computational Linguistics (ACL 2025), Volume 1: Long Papers}, pages
+  11090--11111, 2025.
+\newblock \doi{10.18653/v1/2025.acl-long.543}.
+
+\bibitem[Pratapa and Essex(2024)]{pratapa2024genomic}
+Mounika Pratapa and Aleksander Essex.
+\newblock {Privacy Preserving Genomic Data Imputation using Autoencoders}.
+\newblock \emph{Procedia Computer Science}, 2024.
+\newblock \doi{10.1016/j.procs.2024.09.669}.
+
+\bibitem[Riad et~al.(2025)Riad, Ahmed, Nizum, Barek, Rashid, Rahman, III, and
+  Shahriar]{riad2025byolprivacy}
+Abm Kamrul~Islam Riad, Salma Ahmed, Maliha~Zaman Nizum, Md~Abdul Barek,
+  Md~Bajlur Rashid, Md~Mostafizur Rahman, Guillermo~Francia III, and Hossain
+  Shahriar.
+\newblock {Privacy-Preserving Self-Supervised Learning for Secure Image
+  Processing: A BYOL-Based Framework for MNIST and Chest X-ray Data}.
+\newblock In \emph{2025 IEEE 49th Annual Computers, Software, and Applications
+  Conference (COMPSAC)}, 2025.
+\newblock \doi{10.1109/COMPSAC65507.2025.00146}.
+
+\bibitem[Riaño et~al.(2026)Riaño, Abad, Picek, and
+  Urbieta]{riano2026worldlies}
+Roberto Riaño, Gorka Abad, Stjepan Picek, and Aitor Urbieta.
+\newblock {When the World Lies: Backdoor Attacks on Latent World Models for
+  Downstream Control}.
+\newblock arXiv preprint arXiv:2609.15781, 2026.
+
+\bibitem[Shaaban and Elmahallawy(2026)]{shaaban2026jepaprune}
+Mohamed Shaaban and Mohamed Elmahallawy.
+\newblock {Prune the Leaky Neurons: Mitigating Private Data Leakage in
+  Fine-Tuned LLMs via Joint-Embedding-Guided Pruning}.
+\newblock arXiv preprint arXiv:2610.22792, 2026.
+
+\bibitem[Suh et~al.(2025)Suh, Jang, Teranishi, and Tanaka]{suh2025rerl}
+Jihoon Suh, Yeongjun Jang, Kaoru Teranishi, and Takashi Tanaka.
+\newblock {Relative Entropy Regularized Reinforcement Learning for Efficient
+  Encrypted Policy Synthesis}.
+\newblock \emph{IEEE Control Systems Letters}, 2025.
+\newblock \doi{10.1109/LCSYS.2025.3578573}.
+
+\bibitem[ThorbenSpankas(2026)]{thorben2026sevensteps}
+ThorbenSpankas.
+\newblock {7steps: Mobile PWA with encrypted on-device H-JEPA}.
+\newblock GitHub repository, 2026.
+\newblock URL \url{https://github.com/ThorbenSpankas/7steps-app}.
+
+\bibitem[Tian et~al.(2026)Tian, Wen, and Li]{tian2026roundtrip}
+Huiyuan Tian, Chih-Yung Wen, and Shijian Li.
+\newblock {A Plan or an Adversarial Example? A Round-Trip Check for Latent
+  World Models}.
+\newblock arXiv preprint arXiv:2611.27124, 2026.
+
+\bibitem[Wang and Kuang(2024)]{wang2024cipherformer}
+Weize Wang and Yi~Kuang.
+\newblock {CipherFormer: Efficient Transformer Private Inference with Low Round
+  Complexity}.
+\newblock In \emph{2024 27th International Conference on Computer Supported
+  Cooperative Work in Design (CSCWD)}, pages 3054--3059, 2024.
+\newblock \doi{10.1109/CSCWD61410.2024.10580655}.
+
+\bibitem[Xu et~al.(2025)Xu, jie Lu, Yu, Yi, Lin, Wang, and Li]{xu2025blb}
+Tianshi Xu, Wen jie Lu, Jiangrui Yu, Chen Yi, Chenqi Lin, Runsheng Wang, and
+  Meng Li.
+\newblock {Breaking the Layer Barrier: Remodeling Private Transformer Inference
+  with Hybrid CKKS and MPC}.
+\newblock In \emph{34th USENIX Security Symposium (USENIX Security 25)}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2508.19525}.
+
+\bibitem[YXlh-64(2025)]{yxh2025ijepainversion}
+YXlh-64.
+\newblock {I-JEPA Inversion Attacks}.
+\newblock GitHub repository, 2025.
+\newblock URL \url{https://github.com/YXlh-64/I-JEPA-Inversion-Attacks}.
+
+\bibitem[Zeng et~al.(2023)Zeng, Li, Xiong, Tong, Lu, Tan, Wang, and
+  Huang]{zeng2023mpcvit}
+Wenxuan Zeng, Meng Li, Wenjie Xiong, Tong Tong, Wen-Jie Lu, Jin Tan, Runsheng
+  Wang, and Ru~Huang.
+\newblock {MPCViT: Searching for Accurate and Efficient MPC-Friendly Vision
+  Transformer with Heterogeneous Attention}.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, 2023.
+\newblock \doi{10.1109/ICCV51070.2023.00466}.
+
+\bibitem[Zhang et~al.(2026{\natexlab{a}})Zhang, Zheng, and
+  Lou]{zhang2026cipherflow}
+Hedong Zhang, Mengxin Zheng, and Qian Lou.
+\newblock {CipherFlow: Compiling AI Programs for Efficient Cryptographically
+  Secure Inference}.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2026{\natexlab{a}}.
+\newblock URL \url{https://arxiv.org/abs/2611.01450}.
+
+\bibitem[Zhang et~al.(2025)Zhang, Yang, He, Chen, jie Lu, Wang, Hou, Liu, Ren,
+  and Yang]{zhang2025nexus}
+Jiawen Zhang, Xinpeng Yang, Lipeng He, Kejia Chen, Wen jie Lu, Yinghao Wang,
+  Xiaoyang Hou, Jian Liu, Kui Ren, and Xiaohu Yang.
+\newblock {Secure Transformer Inference Made Non-interactive}.
+\newblock In \emph{Network and Distributed System Security Symposium (NDSS
+  2025)}, 2025.
+\newblock \doi{10.14722/ndss.2025.230868}.
+
+\bibitem[Zhang et~al.(2026{\natexlab{b}})Zhang, Wang, Sim, Huang, Zhong, Wang,
+  Duan, and Lam]{zhang2026moai}
+Linru Zhang, Xiangning Wang, Jun~Jie Sim, Zhicong Huang, Jiahao Zhong, Huaxiong
+  Wang, Pu~Duan, and Kwok-Yan Lam.
+\newblock {MOAI: Module-Optimizing Architecture for non-interactive secure
+  transformer Inference}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2026{\natexlab{b}}.
+\newblock URL \url{https://arxiv.org/abs/2611.13641}.
+
+\end{thebibliography}
